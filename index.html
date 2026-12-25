@@ -1,0 +1,1387 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linkbase · 跨國研究庫互動展示</title>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232563eb'/%3E%3Cpath d='m5 11 11-6 11 6-11 6zM5 17l11 6 11-6v3l-11 6-11-6z' fill='white'/%3E%3C/svg%3E">
+<style>:root {
+  --blue-600:#215bdb;
+  --blue-700:#194cbf;
+  --slate-950:#142339;
+  --slate-600:#526279;
+  --slate-500:#617087;
+  --slate-300:#cad4e2;
+  --slate-200:#dfe6ef;
+  --slate-50:#f6f8fc;
+  --sky-50:#e9f0ff;
+  --white:#fff;
+  --radius:8px;
+  --ink:var(--slate-950);
+  --muted:var(--slate-600);
+  --dim:var(--slate-500);
+  --line:var(--slate-200);
+  --tint:var(--slate-50);
+  --paper:var(--white);
+  --blue:var(--blue-600);
+  --light:var(--sky-50);
+  --action-bg:var(--blue);
+  --action-hover:var(--blue-700);
+  --field-border:var(--slate-300);
+  --focus:var(--blue-600);
+  --touch-size:44px;
+  font:15px/1.52 "Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  color:var(--ink);
+  background:var(--paper);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:0;background:none;padding:0;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+button:disabled{cursor:not-allowed;opacity:.5}
+button:active:not(:disabled){opacity:.8}
+@media(hover:hover){button:hover:not(:disabled){color:var(--blue)}}
+:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+button,select,input{touch-action:manipulation}
+a{color:var(--blue);text-underline-offset:3px}
+input,textarea{caret-color:var(--blue)}
+::selection{color:var(--ink);background:#cee0ff}
+.ico{height:18px;width:18px;flex:none;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.sr,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.skip:focus{position:fixed;z-index:10;padding:12px;background:var(--paper)}
+.workspace{display:grid;grid-template-columns:238px minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
+#sidebar{display:flex;flex-direction:column;background:var(--tint);border-right:1px solid var(--line);min-height:0;padding:0 15px}
+.brand{display:flex;align-items:center;gap:10px;font:700 23px "Segoe UI",sans-serif;letter-spacing:-.8px;padding:0 8px;min-height:76px}
+.dbpick{position:relative;display:flex;align-items:center;border-radius:9px;color:var(--ink);margin:7px 2px 24px}
+.dbpick select{width:100%;appearance:none;background:var(--paper);padding:10px 32px 10px 39px;height:45px;font-weight:650;border:1px solid #d9e0eb;box-shadow:0 1px 2px #0f172a06;border-radius:9px}
+.dbpick span{position:absolute;left:12px;pointer-events:none;color:var(--blue)}
+.dbpick span:last-child{left:auto;right:10px;color:var(--muted)}
+#sidebar nav{display:grid;gap:4px}
+#sidebar nav button,.tablelink{border-radius:var(--radius);justify-content:flex-start;text-align:left;min-height:43px;padding:0 13px;gap:12px;color:#45546b;font-size:14px;font-weight:600}
+#sidebar nav button>.ico{width:19px;height:19px}
+@media(hover:hover){#sidebar button:hover{background:#edf1f7;color:var(--ink)}}
+#sidebar button[aria-pressed=true]{color:#194fc6;background:#e5edff;font-weight:700}
+.sideline{border-bottom:1px solid var(--line);margin:20px 6px 12px}
+#tables{flex:1;min-height:0;overflow:auto;margin:0 -5px;padding:0 5px}
+#tables summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:12px 10px 9px;color:var(--muted);font-size:12.5px;font-weight:600}
+#tables summary .ico{margin-left:auto;width:15px;transform:rotate(-90deg)}
+#tables details[open] summary .ico{transform:none}
+#tables .count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tablelink{width:100%;font-weight:500;min-height:39px;margin-bottom:2px;gap:10px}
+.tablelink .ico{width:16px}
+.tablelink .num{margin-left:auto;font-size:12px;color:var(--dim);font-weight:500;font-variant-numeric:tabular-nums}
+.tablelink[aria-pressed=true] .num{color:var(--blue)}
+.tname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.none{padding:5px 12px 12px;color:var(--muted);font-size:13px}
+.sidefoot{min-height:60px;display:flex;align-items:center;gap:10px;margin:8px 6px 0;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+.sidefoot span:last-child{margin-left:auto;font:12px Consolas,monospace}
+.dot{width:8px;height:8px;margin-left:5px;border-radius:50%;background:#099368;box-shadow:0 0 0 4px #d8f5eb}
+#right{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topline,.crumb,.heading,.tablebar,.pager,.finder,.dialoghead,.incoming{display:flex;align-items:center;gap:12px}
+.topline{min-height:70px;border-bottom:1px solid var(--line);padding:0 32px}
+.crumb{font-size:14px;color:var(--muted);margin-right:auto;gap:10px}
+.crumb>span:nth-child(3) .ico{width:14px}
+.crumb strong{color:var(--ink);font-weight:600}
+.action,.tool,.switchbtn,.inline,.filterbadge{border-radius:var(--radius);min-height:38px;font-size:14px;font-weight:600}
+.action{background:var(--paper);border:1px solid var(--field-border);box-shadow:0 1px 2px #0f172a06;padding:8px 14px;color:#36465c;white-space:nowrap}
+.action.main{background:var(--action-bg);border-color:var(--action-bg);color:var(--paper);padding-inline:16px}
+.tool{color:var(--muted);min-width:38px}
+.inline{display:inline-flex;gap:6px;align-items:center;color:var(--blue);padding:6px;text-decoration:none;overflow-wrap:anywhere}
+@media(hover:hover){
+.action:hover:not(:disabled){background:#f7faff;border-color:#adc3ef}
+.action.main:hover:not(:disabled){background:var(--action-hover);color:var(--paper);border-color:var(--action-hover)}
+.tool:hover:not(:disabled){background:var(--light)}
+.inline:hover{text-decoration:underline}
+}
+.small-screen,.backdrop{display:none}
+#main{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:auto;padding:28px 32px 26px;gap:23px}
+#main:focus{outline:0}
+.return-table{align-self:flex-start;margin:-8px 0 -12px -6px;text-align:left}
+.heading{justify-content:space-between;flex:none;flex-wrap:wrap}
+.heading>div{min-width:0}
+h1{font-size:27px;letter-spacing:.2px;line-height:1.36;overflow-wrap:anywhere}
+h2{font-size:19px}
+h3{font-size:16px}
+.sub{color:var(--muted);font-size:14px;margin-top:6px}
+.switch{display:flex;gap:3px;background:#f1f4f8;border-radius:10px;padding:4px}
+.switchbtn{padding:7px 13px;min-height:34px;color:var(--muted);gap:7px}
+.switchbtn .ico{width:16px}
+.switchbtn[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #22345a25;color:var(--blue)}
+.data-box{border:1px solid #dce3ed;border-radius:13px;overflow:hidden;min-height:255px;display:flex;flex-direction:column}
+.tablebar{border-bottom:1px solid var(--line);padding:15px 18px;flex:none;flex-wrap:wrap;gap:10px}
+.finder{width:min(380px,46%);margin-right:auto;border:1px solid var(--field-border);border-radius:var(--radius);padding:0 11px;min-height:40px;gap:9px;color:var(--dim);background:var(--paper)}
+.finder:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb1a}
+.finder input{min-width:0;flex:1;outline:none;border:0;font-size:14px;color:var(--ink);height:36px}
+.finder input::placeholder{color:var(--dim)}
+kbd{font:12px Consolas,monospace;padding:3px 6px;border:1px solid var(--line);border-radius:5px;color:var(--muted);background:var(--tint)}
+.results,.scroll{min-height:0;display:flex;flex-direction:column}
+.results[aria-busy=true]{opacity:.65}
+.scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#becade transparent}
+.records,.struct{border-collapse:separate;border-spacing:0;width:100%;text-align:left;font-size:14px;color:#23344c;white-space:nowrap}
+.records th,.struct th{height:44px;top:0;position:sticky;background:var(--tint);z-index:1;color:#495a72;font-weight:600;font-size:13px}
+.records td,.records th,.struct th,.struct td{padding:0 16px;border-bottom:1px solid #e8edf3}
+.records tr:last-child td,.struct tr:last-child td{border-bottom:0}
+.records td,.struct td{height:52px}
+.records tbody tr{cursor:pointer}
+.records tbody tr:focus-within{background:#f3f7ff}
+@media(hover:hover){.records tbody tr:hover{background:#f3f7ff}}
+.sortbtn{gap:6px;min-height:42px;font-weight:600}
+.sortbtn:focus-visible{outline-offset:-2px;border-radius:4px}
+.sortbtn .ico{color:#6e7e94;width:15px}
+.sortbtn .ico:first-child:not(:last-child){color:var(--blue)}
+.sortbtn .ico:last-child{width:14px}
+.records th[aria-sort=ascending] button,.records th[aria-sort=descending] button{color:var(--blue)}
+.records td:last-child,.endcol{width:46px;padding-inline:4px 9px;position:sticky;right:0;background:var(--paper)}
+.records th.endcol{background:var(--tint);z-index:2}
+.records td:last-child .ico{width:16px}
+.value{display:block;max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.value.numeric{font-variant-numeric:tabular-nums}
+.value.pk{font-family:Consolas,"Microsoft JhengHei",monospace;color:#2558b8;font-weight:600}
+.org{max-width:226px;font-weight:600}
+.iso{font:600 12.5px Consolas,monospace;letter-spacing:.5px;text-transform:uppercase;color:#4b5e77;background:#f1f4f8;border:1px solid #e6eaf1;border-radius:5px;display:inline-block;padding:3px 7px}
+.longtext{width:100%;max-width:1px;min-width:170px}
+.longtext .value{max-width:100%;color:#4b5b71}
+.value.null{color:var(--dim);font:italic 13px Consolas}
+.pill,.filterbadge{font-weight:600;border-radius:6px;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;background:#edf2f9;color:#45536b;font-size:12.5px;white-space:nowrap}
+.pill.green{color:#06654d;background:#def6ed}
+.pill.blue,.filterbadge{color:#1e52ba;background:#e8f0ff}
+.pill.violet{color:#6541ae;background:#f1ebff}
+.pill.warm{color:#8d5108;background:#fff1d6}
+.pill+.pill{margin-left:6px}
+.filterbadge{align-self:flex-start;flex:none;margin-block:-7px;max-width:100%;white-space:normal;overflow-wrap:anywhere;min-height:32px;text-align:left}
+.pager{min-height:58px;padding:8px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;gap:9px}
+.pager select,.editor select{border:1px solid var(--line);background:var(--paper);padding:6px 8px;border-radius:7px;font-size:13px;min-height:34px}
+.range,.editor select,.output strong{margin-right:auto}
+.pager .tool{min-width:32px;min-height:32px;border:1px solid var(--line);border-radius:6px}
+.pager .ico{height:15px}
+.quiet,.warning{padding:24px;color:var(--muted);overflow-wrap:anywhere}
+.no-results{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:18px 8px;color:var(--muted);font-size:14px}
+.warning{color:#9e3b17;background:#fff5eb}
+.empty{display:flex;align-items:center;flex-direction:column;text-align:center;gap:14px;margin:auto;padding:36px 10px}
+.empty>.ico{width:58px;height:58px;color:var(--blue);stroke-width:1.35}
+.empty p{margin:0 0 9px}
+#detail{margin:0 0 0 auto;position:fixed;inset:0;border:0;max-height:none;height:100dvh;width:min(470px,100vw);max-width:none;padding:0 26px 32px;box-shadow:-8px 0 45px #10234515;color:var(--ink)}
+#detail::backdrop{background:#0e1e3540}
+.dialoghead{position:sticky;top:0;padding:20px 0;border-bottom:1px solid var(--line);background:var(--paper);justify-content:space-between;overflow-wrap:anywhere}
+#detail dt{font-size:13px;color:var(--muted);margin-top:16px;overflow-wrap:anywhere}
+#detail dd{margin:4px 0;padding-bottom:14px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+#detail .inline{padding:0;min-height:26px}
+.row-links{margin:20px 0 24px}
+.linked{width:100%;margin-top:8px;gap:10px;text-align:left;padding:11px 12px;background:var(--tint);border-radius:var(--radius);font-size:14px;overflow-wrap:anywhere}
+.linked span:first-of-type{flex:1;min-width:0}
+.linked small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.linked .ico,.linked strong{color:var(--blue)}
+.linked .relation-kind{font-size:12px;color:var(--muted)}
+.linked .ico:last-child{width:15px}
+@media(hover:hover){.linked:hover:enabled{background:var(--light)}}
+@media(prefers-reduced-motion:no-preference){
+#detail[open]{transition:transform 190ms cubic-bezier(.23,1,.32,1)}
+@starting-style{#detail[open]{transform:translateX(32px)}}
+}
+.editor,.structure,.report{flex:none;min-height:0}
+.editor textarea{resize:vertical;border:0;outline-offset:-3px;min-height:125px;height:204px;padding:14px 20px;background:#f8faff;font:14px/1.65 Consolas,"Microsoft JhengHei",monospace;color:#1c3a70}
+.editor .tablebar{padding-block:10px;border-bottom:0;border-top:1px solid var(--line)}
+.output{flex:1;min-height:200px}
+.output[hidden]{display:none}
+.output .tablebar{padding-block:9px}
+.report{padding:0 24px}
+.testline{display:flex;align-items:flex-start;gap:14px;padding:20px 0}
+.testline+.testline{border-top:1px solid var(--line)}
+.incoming{flex-wrap:wrap;padding-bottom:14px;color:var(--muted);font-size:14px}
+.report+.action,.coverage+.action{align-self:flex-start}
+.coverage{min-width:0}
+.coverage>.sub{margin-bottom:14px}
+.coverage-entry{border-top:1px solid var(--line)}
+.coverage-entry:last-child{border-bottom:1px solid var(--line)}
+.coverage-row{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) minmax(165px,1fr) minmax(150px,auto);gap:16px;padding:17px 10px;font-size:14px;overflow-wrap:anywhere}
+.coverage-row>.ico{color:var(--dim)}
+.coverage-row small,.covered{display:block;color:var(--muted);font-size:13px}
+.coverage-row small{margin-top:3px}
+.coverage-stats{display:grid;gap:6px;font-variant-numeric:tabular-nums}
+.coverage-stats progress{width:100%;height:8px;accent-color:var(--blue)}
+.coverage-row .inline,.covered{justify-self:end}
+.unused-output{max-height:360px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:15px;overflow:hidden}
+.unused-output .tablebar{justify-content:space-between;overflow-wrap:anywhere;font-size:14px;padding-block:10px}
+@media(max-width:760px){
+.coverage-row{grid-template-columns:1fr auto 1fr;gap:12px 6px;padding:15px 0}
+.coverage-stats{grid-column:1/3;font-size:13px}
+.coverage-row .inline{font-size:13px;min-height:44px;padding:4px}
+.report{padding:0 14px}
+}
+#notice{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);max-width:90vw;padding:12px 22px;border-radius:9px;background:#13223c;color:var(--paper);box-shadow:0 6px 16px #08183222;z-index:10}
+@media(max-width:1140px){
+.workspace{grid-template-columns:210px minmax(0,1fr)}
+#main{padding:22px;gap:19px}
+.topline{padding-inline:22px}
+.records td,.records th{padding-inline:11px}
+.org{max-width:172px}
+}
+@media(max-width:900px){
+.workspace{display:block}
+#right{height:100%}
+#sidebar{display:none;position:fixed;inset:0 auto 0 0;z-index:5;width:min(84vw,290px);box-shadow:8px 0 28px #11234218}
+.withmenu #sidebar{display:flex}
+.withmenu .backdrop{display:block;background:#18274566;position:fixed;inset:0;z-index:4}
+.small-screen{display:inline-flex}
+.brand .tool{margin-left:auto}
+.topline{min-height:62px;gap:6px;padding-inline:12px}
+.crumb{gap:5px}
+.crumb span:first-child{display:none}
+.tablelink,#sidebar nav button{min-height:44px}
+}
+@media(max-width:680px){
+#detail{padding-inline:18px}
+.return-table{min-height:44px}
+.records.sources :is(td,th):nth-child(n+3):not(:last-child){display:none}
+.records.sources .org{max-width:none;white-space:normal;overflow-wrap:anywhere}
+.records.sources :is(td,th):first-child{width:101px;padding-inline:10px}
+.records.sources .endcol{width:50px}
+.records.sources{table-layout:fixed}
+.records.sources td{padding-block:5px}
+.records.sources td:last-child{padding-inline:2px}
+.records.sources td:last-child .tool{min-width:var(--touch-size)}
+#main{padding:18px 12px;gap:15px}
+.heading{gap:14px}
+h1{font-size:23px}
+.sub{font-size:13px}
+.crumb strong,.crumb span:nth-child(3),.relate,.editor kbd{display:none}
+.topline{padding-inline:7px 12px}
+.action.main{padding-inline:11px}
+.pager{gap:5px;padding-inline:9px;min-height:58px;flex-wrap:wrap}
+.pager select{max-width:100px;font-size:12px;padding-inline:4px}
+.tablebar{padding:10px;gap:7px}
+.finder{width:auto;min-width:0;flex:1}
+.finder kbd{display:none}
+.finder input{font-size:16px}
+.action{padding-inline:10px}
+.data-box{min-height:300px}
+.filterbadge{min-height:44px;margin-block:-5px}
+.report,.structure,.editor{min-height:0}
+.editor textarea{height:175px}
+.editor select{max-width:56%}
+.range{font-size:12px}
+.tool,.action,.switchbtn,.pager .tool,.sortbtn{min-height:44px}
+.pager .tool{min-width:44px}
+.records td{height:50px}
+.tablebar input{height:42px}
+.org{max-width:148px}
+.editor .tablebar{gap:5px}
+.editor .action{font-size:13px}
+.editor .ico{display:none}
+.output .tablebar{font-size:13px}
+}
+@media(max-width:400px){
+.pager{display:grid;grid-template-columns:1fr auto auto auto;padding-inline:6px}
+.pnum{display:none}
+.pager select{min-height:44px}
+#export .ico{display:none}
+}
+@media(max-height:550px){
+#sidebar{overflow-y:auto;overscroll-behavior:contain}
+#tables{flex:none;overflow:visible}
+.brand{min-height:55px}
+.dbpick{margin-block:2px 12px}
+.sideline{margin-block:12px 2px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+.er-panel {
+  --er-line: var(--line);
+  --er-blue: var(--blue);
+  --er-teal: #0e7490;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--er-line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.er-panel * { box-sizing: border-box; }
+.er-panel button {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: none;
+}
+.er-panel button:focus-visible { outline: 2px solid var(--er-blue); outline-offset: 2px; }
+.er-icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.er-tools, .er-caption, .er-legend, .er-tabs, .er-controls, .er-panel .er-tool {
+  display: flex;
+  align-items: center;
+}
+.er-tools, .er-legend {
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  gap: 10px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.er-tools { border-bottom: 1px solid var(--er-line); }
+.er-caption { gap: inherit; flex-wrap: wrap; }
+.er-tabs { font-weight: 600; color: #334155; gap: 3px; }
+.er-panel .er-tab { padding: 6px 11px; }
+.er-panel .er-tab[aria-pressed="true"] { background: var(--light); color: var(--action-hover); }
+.er-pan { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--action-hover); font-size: 12px; }
+.er-controls { margin-left: auto; gap: 2px; }
+.er-panel .er-tool { justify-content: center; width: 32px; height: 32px; }
+.er-panel .er-reset { width: 51px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.er-panel .er-tool:last-child { margin-left: 7px; border: 1px solid var(--er-line); }
+.er-panel .er-tool:disabled { color: #94a3b8; cursor: default; }
+.er-panel .er-tool:enabled:active { color: var(--action-hover); background: var(--light); }
+@media (prefers-reduced-motion: no-preference) {
+  .er-panel .er-tools button:not(:focus-visible) {
+    transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .er-panel .er-tools button:enabled:active:not(:focus-visible) {
+    transform: scale(0.97);
+    transition-duration: 160ms;
+  }
+}
+.er-viewport {
+  position: relative;
+  display: flex;
+  overflow: auto;
+  height: clamp(424px, var(--er-needed), 67vh);
+  background-color: var(--tint);
+  background-image: radial-gradient(#dce4ef 1.05px, transparent 1.05px);
+  background-size: 18px 18px;
+  background-attachment: local;
+}
+.er-viewport:focus-visible { outline: 2px solid var(--er-blue); outline-offset: -2px; }
+.er-canvas { margin: auto; position: relative; flex: none; overflow: hidden; }
+.er-stage { position: absolute; inset: 0 auto auto 0; transform-origin: top left; }
+.er-lines { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.er-lines path { fill: none; stroke: #789bdc; stroke-width: 2; stroke-linejoin: round; pointer-events: stroke; }
+.er-tracing .er-lines g:not(.er-linked) { opacity: .32; }
+.er-lines .er-linked path { stroke: var(--er-blue); stroke-width: 3; }
+.er-lines .er-linked text { fill: var(--action-hover); }
+.er-lines circle { stroke: var(--paper); stroke-width: 1.25; }
+.er-lines .er-origin { fill: var(--er-blue); }
+.er-lines .er-target { fill: #0891b2; }
+.er-lines text {
+  text-anchor: middle;
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--muted);
+  stroke: var(--tint);
+  stroke-width: 4;
+  paint-order: stroke;
+}
+.er-panel .er-card {
+  display: block;
+  position: absolute;
+  width: max-content;
+  min-width: 232px;
+  max-width: 340px;
+  padding-bottom: 6px;
+  background: var(--paper);
+  text-align: left;
+  border: 1px solid #cfdae8;
+  border-radius: var(--radius);
+  box-shadow: 0 3px 9px #0f172a0a, 0 1px 2px #0f172a08;
+}
+.er-panel .er-card.er-linked, .er-panel .er-card:focus-visible {
+  border-color: #6091ed;
+  box-shadow: 0 3px 14px #2563eb20;
+}
+.er-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 47px;
+  padding: 9px 13px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid var(--er-line);
+  border-radius: 7px 7px 0 0;
+  background: #f1f6ff;
+}
+.er-head .er-icon { color: var(--er-blue); width: 18px; height: 18px; }
+.er-head .er-icon:last-child { height: 15px; width: 15px; color: #64748b; }
+.er-head strong { font-size: 15px; font-weight: 650; }
+.er-name { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.er-count { margin-left: auto; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.er-field {
+  min-height: 35px;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 6px 13px;
+  gap: 7px;
+  font-size: 13px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .er-panel .er-tab:hover:not([aria-pressed="true"]), .er-panel .er-tool:hover:enabled:not(:active),
+  .er-field:hover { background: var(--tint); }
+  .er-panel .er-card:hover { border-color: var(--er-blue); }
+  .er-stage:not(:focus-within) .er-lines g {
+    transition: opacity 100ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+.er-field.er-linked { background: var(--light); color: var(--action-hover); }
+.er-keys { display: flex; gap: 3px; }
+.er-pk, .er-fk {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font: 700 10.5px/16px ui-monospace, Consolas, monospace;
+}
+.er-pk { color: var(--action-hover); background: #e5efff; }
+.er-fk { color: var(--er-teal); background: #cffafe; }
+.er-type { color: var(--muted); font: 12px/1.5 ui-monospace, Consolas, monospace; }
+.er-legend { border-top: 1px solid var(--er-line); gap: 7px; font-size: 12px; }
+.er-legend .er-fk, .er-edge { margin-left: 11px; }
+.er-edge { color: #3864aa; font-weight: 600; }
+.er-hint { margin-left: auto; }
+@media (max-width: 680px), (pointer: coarse) {
+  .er-panel .er-tool { min-width: var(--touch-size); min-height: var(--touch-size); }
+  .er-panel .er-tab { min-height: var(--touch-size); }
+  .er-tools, .er-legend { gap: 6px 10px; padding: 8px; }
+}
+@media (max-width: 560px) {
+  .er-caption { flex-basis: 100%; justify-content: space-between; }
+}
+
+.dbpick select:disabled{cursor:default;opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+.dbpick span:last-child{display:none}
+#sidebar .sidefoot .dot{background:var(--blue);box-shadow:0 0 0 4px var(--light)}
+#sidebar .sidefoot{font-size:13px}
+.offline-tag{display:inline-flex;align-items:center;color:var(--blue);font-size:13px;line-height:1.4;gap:6px;background:var(--light);padding:6px 10px;border-radius:6px;font-weight:600}
+.example-code{margin:0;padding:16px;overflow:auto;font:14px/1.55 Consolas,"Microsoft JhengHei",monospace;color:#244978;background:var(--tint)}
+.example-tag{font-size:13px;color:var(--muted)}
+@media(max-width:680px){.offline-tag{font-size:12px}.example-tag{display:none}.editor select{max-width:100%}.example-code{font-size:13px;max-height:180px}}
+</style></head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<div class="workspace">
+<aside id="sidebar">
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true" width="34" height="34"><rect width="36" height="36" rx="10" fill="#2563eb"/><path d="m6 12 12-6 12 6-12 6z" fill="white"/><path d="m7 18 11 5.6L29 18M7 24l11 5.5L29 24" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>Linkbase<button id="closeMenu" class="tool small-screen" aria-label="關閉選單" data-icon="x"></button></div>
+  <label class="dbpick"><span data-icon="db"></span><select aria-label="展示資料庫" disabled id="db"><option value="study">跨國研究庫</option></select><span data-icon="down"></span></label>
+  <nav aria-label="功能">
+    <button data-tab="browse" data-icon="grid">資料瀏覽</button>
+    <button data-tab="graph" data-icon="graph">關聯圖</button>
+    <button data-tab="sql" data-icon="code">SQL 範例</button>
+    <button data-tab="health" data-icon="shield">資料檢查</button>
+  </nav>
+  <div class="sideline"></div>
+  <div id="tables"></div>
+  <footer class="sidefoot"><span class="dot"></span><span id="connection">連線中</span><span>Linkbase</span></footer>
+</aside>
+<button class="backdrop" aria-label="收合導覽"></button>
+<div id="right">
+<header class="topline">
+ <button class="tool small-screen" id="openMenu" data-icon="bars" aria-label="導覽選單" aria-controls="sidebar"></button>
+ <div class="crumb"><span data-icon="db"></span><span id="crumbDB"></span><span data-icon="right"></span><strong id="crumbPage"></strong></div>
+ <span class="offline-tag" data-icon="eye">唯讀展示</span>
+</header>
+<main id="main" tabindex="-1"><p class="quiet">請將這個 HTML 檔案下載到電腦，使用 Chrome 或 Edge 開啟，並允許執行 JavaScript。</p></main>
+</div>
+</div>
+<dialog id="detail" aria-labelledby="detail-title"></dialog>
+<div role="status" id="notice" hidden></div>
+<script type="application/json" id="snapshot">{"schema":{"tables":[{"name":"來源主題","count":135,"columns":[{"name":"來源編號","type":"TEXT","pk":1},{"name":"主題代碼","type":"TEXT","pk":2}],"kind":"data"},{"name":"研究來源","count":65,"columns":[{"name":"來源編號","type":"TEXT","pk":1},{"name":"機構與地區","type":"TEXT","pk":0},{"name":"語言代碼","type":"TEXT","pk":0},{"name":"證據類型","type":"TEXT","pk":0},{"name":"設計摘要","type":"TEXT","pk":0},{"name":"文件名稱","type":"TEXT","pk":0},{"name":"網址","type":"TEXT","pk":0}],"kind":"data"},{"name":"設計主題","count":8,"columns":[{"name":"主題代碼","type":"TEXT","pk":1},{"name":"主題","type":"TEXT","pk":0},{"name":"驗證問題","type":"TEXT","pk":0}],"kind":"data"},{"name":"語言檢索","count":57,"columns":[{"name":"語言代碼","type":"TEXT","pk":1},{"name":"語言","type":"TEXT","pk":0},{"name":"代表搜尋詞","type":"TEXT","pk":0}],"kind":"data"}],"links":[{"child":"來源主題","parent":"設計主題","columns":["主題代碼"],"references":["主題代碼"]},{"child":"來源主題","parent":"研究來源","columns":["來源編號"],"references":["來源編號"]},{"child":"研究來源","parent":"語言檢索","columns":["語言代碼"],"references":["語言代碼"]}],"groups":[["來源主題","研究來源","設計主題","語言檢索"]]},"health":{"issue":null,"groups":[["來源主題","研究來源","設計主題","語言檢索"]],"coverage":[{"child":"來源主題","parent":"設計主題","columns":["主題代碼"],"references":["主題代碼"],"total":8,"unused":0,"sql":"SELECT p.* FROM \"設計主題\" AS p WHERE NOT EXISTS (SELECT 1 FROM \"來源主題\" AS c WHERE p.\"主題代碼\" = c.\"主題代碼\")"},{"child":"來源主題","parent":"研究來源","columns":["來源編號"],"references":["來源編號"],"total":65,"unused":0,"sql":"SELECT p.* FROM \"研究來源\" AS p WHERE NOT EXISTS (SELECT 1 FROM \"來源主題\" AS c WHERE p.\"來源編號\" = c.\"來源編號\")"},{"child":"研究來源","parent":"語言檢索","columns":["語言代碼"],"references":["語言代碼"],"total":57,"unused":2,"sql":"SELECT p.* FROM \"語言檢索\" AS p WHERE NOT EXISTS (SELECT 1 FROM \"研究來源\" AS c WHERE p.\"語言代碼\" = c.\"語言代碼\")"}]},"tables":{"來源主題":{"columns":["來源編號","主題代碼"],"rows":[["R001","I"],["R001","J"],["R002","C"],["R002","I"],["R003","C"],["R003","I"],["R003","N"],["R004","I"],["R004","J"],["R005","I"],["R005","J"],["R006","N"],["R007","Q"],["R008","F"],["R008","Q"],["R009","F"],["R009","Q"],["R010","N"],["R011","F"],["R011","M"],["R012","C"],["R012","F"],["R012","M"],["R012","V"],["R013","M"],["R014","F"],["R014","J"],["R014","N"],["R015","I"],["R016","F"],["R016","N"],["R017","F"],["R017","I"],["R018","F"],["R018","Q"],["R019","M"],["R019","V"],["R020","M"],["R020","N"],["R021","F"],["R021","Q"],["R022","C"],["R022","F"],["R022","I"],["R023","I"],["R024","F"],["R025","F"],["R025","I"],["R025","Q"],["R026","F"],["R026","M"],["R027","I"],["R027","N"],["R028","C"],["R028","F"],["R028","M"],["R029","C"],["R029","I"],["R030","C"],["R030","M"],["R030","V"],["R031","F"],["R031","I"],["R032","F"],["R032","I"],["R033","F"],["R033","M"],["R034","F"],["R034","J"],["R034","N"],["R035","I"],["R035","M"],["R036","F"],["R036","N"],["R036","Q"],["R037","F"],["R038","F"],["R039","F"],["R040","M"],["R040","V"],["R041","F"],["R042","F"],["R042","N"],["R043","F"],["R043","Q"],["R044","F"],["R044","Q"],["R045","M"],["R045","V"],["R046","C"],["R046","M"],["R046","V"],["R047","F"],["R047","N"],["R047","Q"],["R048","C"],["R048","F"],["R049","F"],["R049","N"],["R050","J"],["R051","C"],["R051","M"],["R051","V"],["R052","F"],["R052","M"],["R053","C"],["R053","F"],["R053","M"],["R054","C"],["R054","M"],["R054","V"],["R055","N"],["R055","V"],["R056","F"],["R056","Q"],["R057","F"],["R057","Q"],["R058","F"],["R058","J"],["R059","F"],["R059","M"],["R060","F"],["R060","I"],["R060","N"],["R061","N"],["R061","V"],["R062","C"],["R062","M"],["R062","V"],["R063","J"],["R064","M"],["R064","V"],["R065","F"],["R065","J"],["R065","Q"]],"total":135},"研究來源":{"columns":["來源編號","機構與地區","語言代碼","證據類型","設計摘要","文件名稱","網址"],"rows":[["R001","台灣・經濟部商業發展署","zh","機構實例","以本公司統編查詢分公司清單，每個分公司另有自己的統編，兩者用途不同。","統編查分公司資料","https://data.gov.tw/dataset/84877"],["R002","法國・INSEE","fr","機構實例","SIRET 前九碼為所屬法人 SIREN，末五碼 NIC 用於區分該法人旗下的據點。","Numéro Interne de Classement","https://www.insee.fr/fr/metadonnees/definition/c1981"],["R003","巴西・聯邦稅務局","pt","機構實例","企業與據點資料均列 CNPJ 基碼，據點另列序號與檢查碼，基碼不足以識別單一據點。","Dados Abertos do CNPJ，欄位說明","https://www.gov.br/receitafederal/dados/cnpj-metadados.pdf/%40%40download/file"],["R004","加拿大・統計局","en","機構實例","用地理識別碼 DGUID 將同次普查的統計值連到地理邊界。","Boundary Files, Reference Guide","https://www150.statcan.gc.ca/n1/pub/92-160-g/92-160-g2026001-eng.htm"],["R005","美國・CMS","en","機構實例","合成資料各檔都用 BENE_ID 識別受益人，但一項申報可有多個明細列，統計時需區分。","Synthetic RIF Files，使用手冊第 12 頁","https://data.cms.gov/sites/default/files/2023-05/d51e1218-68c3-4c7c-9598-0b81f22fe903/User%20Guide%20-%20CMS%20Synthetic%20RIF%20Files%20May%202023_AM508_v2.pdf#page=12"],["R006","英國・交通部","en","機構實例","分開發布碰撞、涉事車輛和傷亡人員三種紀錄，三個檔案各自的一列代表不同單位。","Road safety open data","https://www.gov.uk/government/statistical-data-sets/road-safety-open-data"],["R007","英國・政府資料串接研究","en","機構實例","區分錯誤配對與漏配，檢查關鍵識別資訊缺失對配對品質的影響。","Quality assessment in data linkage","https://www.gov.uk/government/publications/joined-up-data-in-government-the-future-of-data-linking-methods/quality-assessment-in-data-linkage"],["R008","SQLite 官方文件","en","原廠文件","每條連線都應開啟外鍵，子表關聯欄位宜有索引，外鍵不能跨不同 SQLite schema。","Foreign Key Support","https://www.sqlite.org/foreignkeys.html"],["R009","SQLite 官方文件","en","原廠文件","每筆違反已宣告外鍵的紀錄傳回一列，無違規仍不能推定所有表都已連接。","PRAGMA foreign_key_check","https://www.sqlite.org/pragma.html#pragma_foreign_key_check"],["R010","Microsoft Learn","en","原廠文件","將重複供應商資訊拆到供應商表，保留與品項的關聯，避免新增供應商就要加欄位。","Database normalization description","https://learn.microsoft.com/en-us/office/troubleshoot/access/database-normalization-description"],["R011","台灣・中華科技大學教材","zh","地方教材","用學號及課程代號建立選課表，學生、課程各對選課表形成一對多。","關聯式資料庫，第 42 頁","https://cc.cust.edu.tw/~ccchen/doc/db_02.pdf#page=42"],["R012","PostgreSQL 官方文件","en","原廠文件","以 order_items 同時參照商品和訂單，兩個外鍵合為主鍵，另記這一項的數量。","Constraints §5.5.5","https://www.postgresql.org/docs/current/ddl-constraints.html"],["R013","土耳其・Çukurova 大學網站","tr","地方教材","以第三張中介表把多對多拆成兩條一對多關聯。","Veritabanı Dersi，Ders Notları 4","https://abs.cu.edu.tr/Dokumanlar/2015/BL%20213/924810288_veritabani-i_ders_notu_4.pdf#page=11"],["R014","拉脫維亞・Programmēšana II","lv","地方教材","分別建員工、部門與專案表，再設外鍵，練習由員工編號找出參與的專案。","Datubāzes modelēšanas uzdevumi","https://programmesana2.lv/db/db-modelesenas-uzd"],["R015","冰島・Rafhlaðan 典藏","is","地方教材","找不到天然唯一欄位時，可新增識別欄作為主鍵。","Gagnasafnarinn，第 30 頁","https://rafhladan.is/bitstream/handle/10802/13857/Gagnasafnarinn.pdf?sequence=1#page=30"],["R016","阿爾巴尼亞・AKAFP 職教教材","sq","地方教材","學生聯絡資訊與食宿資訊分表，用共同識別欄位連接主外鍵。","Dizenjimi i bazës së të dhënave relacionale","https://www.akafp.gov.al/wp-content/uploads/2024/10/MM-8-Baza-te-dhenash-Kl-12-2022_compressed-1.pdf#page=26"],["R017","北馬其頓・聖基里爾與美多德大學","mk","地方教材","大學資料庫範例先在六表模型標示主鍵與外鍵，再以 SQL DDL 建表。","Збирка задачи од релациони бази на податоци","https://ukim.edu.mk/wp-content/uploads/2025/06/zbirka_zadaci_od_relacioni_bazi_na_podatoci.pdf#page=141"],["R018","亞塞拜然・ADPU 阿格賈貝迪分校","az","地方教材","一對多的外鍵放在多方，檢查兩端對應欄位的資料型別。","Tətbiqi proqramlar paketi，第 88 頁","https://adpuagcabedi.edu.az/wp-content/uploads/2025/10/25.-T%C9%99tbiqi-proqramlar-paketi.pdf#page=88"],["R019","喬治亞・University of Georgia 論文","ka","機構實例","人員遴選模型以 selection 連接應徵者與評分類別，遴選狀態及日期跟著該筆關係儲存。","პერსონალის მართვის ინფორმაციული სისტემა，第 77 頁","https://ug.edu.ge/storage/disertations/April2021/dGOCcJXeRl2UZB73RV9s.pdf#page=77"],["R020","亞美尼亞・YBMC 收錄資訊教材","hy","地方教材","將重複的學校與評審主席資料分開存放，第三表保留兩方代碼。","Informatika 12，第 22 頁","https://ybmc.am/wp-content/uploads/2023/10/informatika-12.pdf#page=22"],["R021","哈薩克・卡拉干達技術大學","kk","地方教材","如果員工資料填有部門編號，該部門必須存在。","第 3 講，參照完整性","https://edu.kstu.kz/pluginfile.php/181319/mod_resource/content/1/%21%D0%9B%D0%B5%D0%BA%D1%86%D0%B8%D1%8F%203_%D0%BA%D0%B0%D0%B7.pdf#page=37"],["R022","烏茲別克・ZiyoNET 收錄教材","uz","地方教材","主鍵可以由一欄或多欄組成，透過外鍵連到主表的唯一鍵。","Relyacion ma’lumotlar bazasi，第 17 頁","https://api.ziyonet.uz/uploads/books/57178/5af9702e7fd40.pdf?j7oYkdzVY8s6xDMxE7D-8=#page=17"],["R023","蒙古・VETP 職業教育教材","mn","地方教材","先分析能區別每筆紀錄的欄位，再定義用於表間關聯的主鍵。","Өгөгдлийн сантай ажиллах，第 41 頁","https://vetp.mn/uploaded/documents/2023/October/%D0%A7%D0%9D5-%D0%A6%D0%B0%D1%85%D0%B8%D0%BC%20%D2%AF%D0%B9%D0%BB%D1%87%D0%B8%D0%BB%D0%B3%D1%8D%D1%8D%D0%BD%D0%B8%D0%B9%20%D0%B0%D0%B6%D0%B8%D0%BB%D1%82%D0%B0%D0%BD-%D3%A8%D0%B3%D3%A9%D0%B3%D0%B4%D0%BB%D0%B8%D0%B9%D0%BD%20%D1%81%D0%B0%D0%BD%D1%82%D0%B0%D0%B9%20%D0%B0%D0%B6%D0%B8%D0%BB%D0%BB%D0%B0%D1%85%20%282%29.pdf#page=41"],["R024","尼泊爾・政府網站十年級電腦科學教材","ne","地方教材","Departments 與 Teachers 以 Dept_ID 建立一對多，一個部門可對應多位教師。","कम्प्युटर विज्ञान，第 104 頁","https://giwmscdnone.gov.np/media/pdf_upload/%E0%A4%95%E0%A4%AE%E0%A5%8D%E0%A4%AA%E0%A5%8D%E0%A4%AF%E0%A5%81%E0%A4%9F%E0%A4%B0%20%E0%A4%B5%E0%A4%BF%E0%A4%9C%E0%A5%8D%E0%A4%9E%E0%A4%BE%E0%A4%A8%20%E0%A4%95%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE-%E0%A5%A7%E0%A5%A6%20%2C%20%E0%A5%A8%E0%A5%A6%E0%A5%AD%E0%A5%AC_bbvwh7j.pdf#page=104"],["R025","南非・基礎教育部","af","地方教材","主鍵識別每列，新增有參照的子列時應能找到已存在的父列。","Inligtingstegnologie V2，第 4.1 題","https://www.education.gov.za/LinkClick.aspx?fileticket=tliUpZymvws%3D\u0026forcedownload=true\u0026mid=7593\u0026portalid=0\u0026tabid=1920#page=7"],["R026","日本・金子邦彦研究室","ja","地方教材","學生表與課程表各有主鍵，成績表以兩個外鍵連到學生和課程，表達多對多的修課關係。","リレーショナルデータベースとMicrosoft Accessの基礎","https://www.kkaneko.jp/de/de/index.html"],["R027","韓國・檀國大學","ko","地方教材","員工表存姓名，薪資表另存 payroll_id 和金額，兩表以 employee_id 對應。","MySQL, JDBC — 관계형 데이터베이스 구조","https://dis.dankook.ac.kr/lectures/aj24/wp-content/uploads/sites/94/2024/05/aj24-lecture9-mysql-jdbc.pdf#page=4"],["R028","越南・順化大學師範學院","vi","地方教材","考試成績表 diemthi 用課號和學號組成複合主鍵，兩欄分別以外鍵參照課程表與學生表。","Nhập môn cơ sở dữ liệu","https://csdlkhoahoc.hueuni.edu.vn/data/2021/11/SachCSDL_bannop.pdf#page=114"],["R029","泰國・Suratthani Rajabhat University 教學網站","th","地方教材","允許重修時，選課表的複合主鍵除了學號、課號，還要納入學年和學期，才能區分歷次成績。","บทที่ 3 การออกแบบฐานข้อมูล","https://www.freebsd.sru.ac.th/course/4012305-Web-Programming/ER.pdf#page=25"],["R030","印尼・印尼大學教師網站","id","地方教材","員工與專案的關聯表 proyek_pegawai 以員工編號和專案編號作為兩個外鍵並共同組成主鍵，另記該員工在該專案的工時。","Sistem Basis Data — Bab 4 Normalisasi Data","https://staff.blog.ui.ac.id/r-suti/files/2010/03/norm_dbase.pdf#page=4"],["R031","馬來西亞・Universiti Teknologi MARA 校內指引","ms","機構實例","校內指引建議將學生表的識別欄命名為 student_id，讓其他表引用此欄作外鍵時也能辨明來源。","Garis Panduan Pengurusan Pangkalan Data 06/2020","https://kedah.uitm.edu.my/images/circullar/Garis_Panduan_Pengurusan_ICT_Bilangan_06_Tahun_2020.pdf#page=6"],["R032","印度・博帕爾職業教育研究所教材，拉賈斯坦邦教育平台收錄","hi","地方教材","註冊表以註冊號為主鍵，成績表另以考號為主鍵，並保留註冊號作為外鍵連回學生資料。","डेटाबेस प्रबंधन प्रणाली का परिचय","https://rajshaladarpan.rajasthan.gov.in/SD1/Home/Public2/VocationalSchool/Textbook/10th_IT_Hindi.pdf#page=129"],["R033","孟加拉・教師平台 শিক্ষক বাতায়ন","bn","地方教材","當一名教師可教多科且同一科可由多人分教時，另建授課表，以兩個外鍵讓教師和科目各自對應多筆授課紀錄。","ডেটাবেজ রিলেশন (Database Relation)","https://teachers.gov.bd/content/details/1509050"],["R034","斯里蘭卡・國立教育研究院高中課綱","ta","地方教材","課綱要求以 DDL 建立或修改主外鍵，以 INNER JOIN 查詢跨表資料，並分析部分及遞移相依以練習正規化。","தகவல் தொடர்பாடல் தொழில்நுட்பவியல் — 8.6–8.7","https://www.enenapiyasa.lk/lms/pluginfile.php/104187/mod_resource/content/1/tALSyl%20ICT.pdf#page=40"],["R035","巴基斯坦・信德省教科書委員會","ur","地方教材","教師與班級的多對多關係用 TeachersClass 表記錄，每列有自己的主鍵，另存教師和班級的識別碼。","ڈیٹا ماڈلنگ — 7.3","https://portal.stbb.edu.pk/ebooks/pdf_proxy.php?download=1\u0026id=291#page=178"],["R036","伊朗・科學研究與技術部軟體課綱，Aghigh 收錄","fa","地方教材","課綱把 ER 圖、關係基數與參照完整性列為建模內容，並要求練習標準 SQL 和第一至第三正規形。","۳-۱۴- درس پایگاه داده‌ها","https://aghigh.ac.ir/files/%DA%A9%D8%A7%D8%B1%D8%AF%D8%A7%D9%86%DB%8C%20%D9%BE%DB%8C%D9%88%D8%B3%D8%AA%D9%87%20%DA%A9%D8%A7%D9%85%D9%BE%DB%8C%D9%88%D8%AA%D8%B1%20-%D9%86%D8%B1%D9%85%20%D8%A7%D9%81%D8%B2%D8%A7%D8%B1%2098.pdf#page=45"],["R037","沙烏地阿拉伯・沙烏地國王大學教師網站","ar","地方教材","一名講師可教授多門課時，將講師編號放入課程表作外鍵，每門課仍以自己的課號作主鍵。","تحويل نموذج الكيان و العلاقة الرابطة الى جداول","https://faculty.ksu.edu.sa/sites/default/files/%D8%A7%D9%84%D9%85%D8%AD%D8%A7%D8%B6%D8%B1%D8%A9%203_%D8%AA%D8%AD%D9%88%D9%8A%D9%84%20%D9%86%D9%85%D9%88%D8%B0%D8%AC%20%D8%A7%D9%84%D9%83%D9%8A%D8%A7%D9%86%20%D9%88%20%D8%A7%D9%84%D8%B9%D9%84%D8%A7%D9%82%D8%A9%20%D8%A7%D9%84%D8%B1%D8%A7%D8%A8%D8%B7%D8%A9%20%D8%A7%D9%84%D9%89%20%D8%AC%D8%AF%D8%A7%D9%88%D9%84.pdf#page=10"],["R038","以色列・Carmel Training 教材，魏茨曼科學研究所收錄","he","地方教材","教材以員工表和每月出勤表為例，出勤紀錄以員工識別欄作外鍵，參照員工表中唯一的主鍵。","Microsoft 365 — קשרי גומלין","https://www.weizmann.ac.il/wit/sites/wit/files/uploads/microsoft_365_application_quick_access_guide_-_hebrew.pdf#page=39"],["R039","法國里昂第一大學","fr","地方教材","電影表以 Film.id_realisateur 外鍵連到 Artiste.ida，同一位導演可對應多部電影。","BDW1 – Premières requêtes SQL","https://perso.univ-lyon1.fr/nicolas.lumineau/ue/bdw/tp/BDW_TP1.pdf#page=1"],["R040","德國波鴻應用科技大學","de","地方教材","以 BestellungArtikel 連接訂單和商品兩表，將每筆訂單中各商品的數量 Anzahl 存在這張明細表。","Wirtschaftsinformatik 2 – Datenbanken, Tabellen","https://datascience.hs-bochum.de/downloads/ws2022_2023/wirtschaftsinformatik2/WInf2-Folien-07.pdf#page=11"],["R041","墨西哥國立自治大學工程學院（UNAM）","es","地方教材","以員工表 EMPLEADO 的主管欄 claveSup 作為外鍵，參照同一表的員工主鍵 claveEmp，表示上下級關係。","Prácticas del Laboratorio de Bases de Datos","https://www.siccaad.unam.mx/media/materials/LURC860223/Manual_de_practicas_de_laboratorio_bd_2023-2.pdf#page=17"],["R042","巴西巴伊亞聯邦學院（IFBA）收錄教材","pt","地方教材","在員工表 Funcionario 以 CodDept 外鍵參照部門表 Departamento，讓同一部門的多名員工共用部門資料。","Modelagem de Banco de Dados","https://ads.ifba.edu.br/dl456#page=32"],["R043","義大利波隆那大學","it","地方教材","考試表 ESAMI.Corso 參照 CORSI.Codice，採用 ON DELETE NO ACTION，避免刪除仍有考試紀錄引用的課程。","Il Linguaggio SQL-DDL","https://dav.students.cs.unibo.it/ipim-basi-di-dati/lucidi/03-sql-1.pdf#page=49"],["R044","比利時 UCLL 應用科技大學","nl","地方教材","在課程表把 coordinator 設為 NOT NULL，用外鍵參照 lector.lector_id，要求每門課都有一名已登錄的負責教師。","SQL – Eén-op-veel relaties","https://df.webontwerp.ucll.be/NL/SQL_eenopveel/"],["R045","瑞典隆德大學工學院（LTH）","sv","地方教材","以 FastighetÄgare 連接不動產和持有人，將持分比例 ägarandel 記在每一組產權關係上。","Laboration 1 – SQL","https://fileadmin.cs.lth.se/cs/Education/EDAA20/pdf/lab-databaser.pdf#page=14"],["R046","挪威《Digital forretningsforståelse》教材","no","地方教材","在每張發票同一商品只列一行的前提下，Fakturalinje 以發票號、商品號兩個外鍵組成主鍵，另存數量。","Appendiks – Databasemodellering","https://akdigiforr.portfolio.no/download/7e5d68a8-9df4-4093-9f53-81cec9d450e9#page=5"],["R047","丹麥國家檔案館（Rigsarkivet）","da","機構實例","該移交指南要求歸檔版本至少符合第一正規形，並在 tableIndex.xml 記錄表間關係，外鍵須完整對應被參照的主鍵。","Vejledning til bekendtgørelse nr. 128, bilag 4","https://www.rigsarkivet.dk/wp-content/uploads/2022/02/Vejledning-til-bekendtgoerelse-nr.-128-af-12.-februar-2020.pdf#page=35"],["R048","芬蘭赫爾辛基大學","fi","地方教材","報名表 ilmoittautuminen 以學號連到學生，再以課程代碼和組別編號一起連到練習班，區分不同課程的同號班別。","Tietokantojen perusteet – SQL tietokantakieli","https://www.cs.helsinki.fi/u/tkujala/tikapeV2005/pdf/sql1.pdf#page=12"],["R049","西班牙加泰隆尼亞開放教育學院（IOC）","ca","地方教材","為達第三正規形，將供應商名稱和國家拆到 PROVEIDOR，採購單 COMANDA 用 CodProv 連回供應商。","Gestió de bases de dades – Normalització","https://ioc.xtec.cat/materials/FP/Recursos/fp_asx_m02_/web/fp_asx_m02_htmlindex/WebContent/u3/a2/continguts.html"],["R050","西班牙巴斯克大學（UPV/EHU）","eu","地方教材","以商品編號連接訂單明細與商品表，再依訂單編號 Eskazbkia 分組，加總各品項的單價乘數量。","SQL – GROUP BY","https://ocw.ehu.eus/file.php/2/1Modulua/SQLgida2.pdf#page=18"],["R051","西班牙加利西亞自治區政府教育資源庫","gl","地方教材","在 OpenOffice Base 的關聯設計範例中，訂單明細以 IDPedido 和 IDArticulo 組成主鍵，另存單價與折扣。","Unidade 8 – Bases de datos, §3.4","https://recursos.edu.xunta.gal/sites/default/files/recurso/1372346140/unidade08/arquivos/apuntes.pdf#page=15"],["R052","波蘭・AGH 科技大學","pl","地方教材","教師與科目可以多對多，Wykładowca_has_Przedmiot 每列用兩個外鍵記錄哪位教師教哪一科。","Relacyjne bazy danych，Język SQL，wykład 2","https://newton.fis.agh.edu.pl/~antek/docs/SPN/SPN_w02_BD.pdf#page=32"],["R053","捷克・布拉格捷克理工大學 ČVUT","cs","地方教材","圖書與作者透過 autorstvi 連結，將兩個外鍵 id_autor、id_kniha 合成主鍵，避免重複登錄同一組作者與書籍。","Definice databáze","https://cw.fel.cvut.cz/b242/_media/courses/b0b36dbs/lab-07-datovymodel.pdf#page=20"],["R054","斯洛伐克・特爾納瓦大學","sk","地方教材","選課表用學生和課程的識別碼組成主鍵，學年另存為屬性，因此此例無法重複登記同一學生跨學年重修同一門課。","Modelovanie databázových systémov","https://pdfweb.truni.sk/download?e-ucebnice%2Fstrbo-mdbs-2020.pdf=#page=46"],["R055","斯洛維尼亞・SIO 教育平台","sl","地方教材","Access 教材把承運商與車輛分表，每趟運輸在 prevozi 記錄兩者的識別碼、路線和價格。","Računalništvo in informatika v logistiki","https://sio.si/wp-content/uploads/sites/7/2019/11/Racunalnistvo_in_informatika_v_logistiki-Rak.pdf#page=58"],["R056","克羅埃西亞・札格雷布理工學院 TVZ","hr","地方教材","收據表 Racun 以 SifraDucana 指向商店，教材示範如何阻止刪除仍有收據的商店，並說明改用級聯刪除的後果。","Modeliranje, implementacija i administracija baza podataka","https://www.tvz.hr/wp-content/uploads/2022/11/Modeliranje-implementacija-i-administracija-baza-podataka-1.pdf#page=39"],["R057","塞爾維亞・貝爾格勒大學數學學院","sr","地方教材","定義外鍵時分別指定 ON DELETE 和 ON UPDATE，例如用 RESTRICT 阻止刪除仍被引用的父列，用 CASCADE 讓子列跟著更新鍵值。","Увод у релационе базе података（第 22–25 張投影片）","https://poincare.matf.bg.ac.rs/~sasa.malkov/files/urbp.rm13.2023/public/predavanja/Uvod%20u%20relacione%20baze%20podataka%20-%2007a%20-%202023%20-%20Relacioni%20model%20-%20integritet.pdf"],["R058","匈牙利・羅蘭大學 ELTE","hu","地方教材","Oracle 練習以員工表的 DEPARTMENT_ID 外鍵對上部門表同名主鍵，透過等值連接查各部門的員工。","Adatbázisok，3. előadás","https://sila.hajas.elte.hu/ABEA/03_adatb_hcs.pdf#page=31"],["R059","羅馬尼亞・雅西理工大學 TUIASI","ro","地方教材","商品只屬一類時在商品表存類別外鍵，允許附光碟的書同屬文具與影音類時，改以 prod_categ 逐筆記錄商品和類別配對。","Programarea aplicațiilor web，Curs 4","https://rf-opto.etti.tuiasi.ro/docs/files/PAW_2022_MySQL.pdf#page=40"],["R060","保加利亞・索菲亞大學博士論文摘要","bg","機構實例","斯特魯梅什尼察河流域的生態評估資料庫採第一至第三正規形，兩張評估結果表各以 objectid 為主鍵，另以 ecounit_id 和 ecosystem_type 為外鍵。","Изграждане на база данни за остойностяване на материалните екосистемни услуги…","https://www.uni-sofia.bg/index.php/bul/content/download/212344/1433726/version/1/file/%D0%90%D0%B2%D1%82%D0%BE%D1%80%D0%B5%D1%84%D0%B5%D1%80%D0%B0%D1%82%2B-%2B%D0%A1%D0%BE%D1%84%D0%B8%D1%8F%2B%D0%9A%D0%BE%D1%81%D1%82%D0%B0%D0%B4%D0%B8%D0%BD%D0%BE%D0%B2%D0%B0.pdf#page=45"],["R061","烏克蘭・頓內茨克國立大學","uk","地方教材","通訊錄用 CONTACT 連到 PEOPLE 和 TYPE_CONTACT 並保存聯絡值，新增聯絡方式時只要新增類型資料，不必改表結構。","Бази даних та інформаційні системи（例 1.1）","https://r.donnu.edu.ua/bitstream/123456789/1031/1/%D0%A0%D0%B8%D0%BC%D0%B0%D1%80_4_%D0%9C%D0%A0_%D0%91%D0%B0%D0%B7%D0%B8_%D0%B4%D0%B0%D0%BD%D0%B8%D1%85.pdf#page=10"],["R062","俄羅斯・下瓦爾托夫斯克國立大學","ru","地方教材","選課登記表採課程與學生兩個外鍵組成的主鍵，並可在登記表中保存該生修讀該課的成績與評分日期。","Системы управления базами данных（圖 12）","https://nvsu.ru/ru/Intellekt/2316/Mamedli_R.EH._Sistemy_upravleniya_bazami_dannykh.pdf#page=49"],["R063","希臘・雅典國立技術大學 NTUA","el","地方教材","以 students 為左表，按 s_id 做 LEFT JOIN，將課號 CS305 的篩選條件寫在 ON 中，保留沒有該課考試紀錄的學生。","Εισαγωγή στην PostgreSQL","https://helios.ntua.gr/pluginfile.php/189124/mod_resource/content/2/%CE%94%CE%B9%CE%AC%CE%BB%CE%B5%CE%BE%CE%B7%203%CE%B7%20-%20Postgresql.pdf#page=14"],["R064","立陶宛・維爾紐斯大學學士論文原型","lt","機構實例","原型分設 UserRole 和 UserForm 兩張關聯表，在後者用 RelationshipType 區分使用者是表單擁有者或審核人。","Automatinė konfigūracijos valdymo sistema（圖 8）","https://epublications.vu.lt/object/elaba%3A81705081/MAIN#page=20"],["R065","愛沙尼亞・塔林大學網站 DigiTaru 教材","et","地方教材","演出紀錄的 naitleja_id 參照人物表 isikud.id，教材設定更新與刪除皆級聯，並示範串接作品、國家、演出和人物四表。","Tulemuste järjestamine, välisvõtmed ja päringud mitme tabeli põhjal","https://web.htk.tlu.ee/digitaru/lisamoodulid/chapter/tulemuste-jarjestamine-valisvotmed-ja-paringud-mitme-tabeli-pohjal/"]],"total":65},"設計主題":{"columns":["主題代碼","主題","驗證問題"],"rows":[["C","複合鍵","同一組編號能否重複，是否還需期別、行號或事件識別碼？"],["F","主表與外鍵","多方能否透過相同意義、相容型別的欄位回到唯一父列？"],["I","唯一識別","每列代表什麼，哪個編號能穩定且唯一地識別它？"],["J","跨表查詢","連接後是否遺漏零筆紀錄或重複計算同一事件？"],["M","多對多","兩端都可能重複時，是否用中介表保存每次配對？"],["N","分表與正規化","同一份屬性是否重複出現在不同列，應由哪張表維護？"],["Q","完整性與配對品質","如何驗證缺漏、孤兒、重複配對與異動後的影響？"],["V","關係上的屬性","數量、單價、成績或狀態是否屬於一次關係或事件？"]],"total":8},"語言檢索":{"columns":["語言代碼","語言","代表搜尋詞"],"rows":[["af","南非荷蘭語","site:education.gov.za \"primêre sleutel\" tabelle verwantskap databasis vreemde sleutel inligtingstegnologie"],["ar","阿拉伯語","تصميم قواعد البيانات العلائقية المفتاح الأساسي والأجنبي علاقة متعدد لمتعدد جدول وسيط SQL site:edu.sa"],["az","亞塞拜然語","verilənlər bazası xarici açar cədvəllər əlaqələr əsas açar universitet site:az"],["bg","保加利亞語","site:bg релационни бази данни външен ключ връзка много към много междинна таблица SQL пример университет"],["bn","孟加拉語","রিলেশনাল ডেটাবেজ প্রাইমারি কি ফরেন কি টেবিলের মধ্যে সম্পর্ক উদাহরণ SQL শিক্ষার্থী site:gov.bd"],["ca","加泰隆尼亞語","site:xtec.cat bases de dades normalització tercera forma normal clau forana taula exemple"],["cs","捷克語","site:cz relační databáze vazba M:N cizí klíče spojovací tabulka příklad SQL univerzita"],["da","丹麥語","site:dk databaser mange til mange relationer koblingstabel primærnøgle fremmednøgle SQL normalisering"],["de","德語","Datenbanken n:m Beziehung Zwischentabelle Primärschlüssel Fremdschlüssel SQL site:de Universität"],["el","希臘語","site:gr σχεσιακές βάσεις δεδομένων ξένο κλειδί σχέση πολλά προς πολλά ενδιάμεσος πίνακας παράδειγμα SQL πανεπιστήμιο"],["en","英語","site:postgresql.org docs constraints many to many products order_items foreign keys SQL"],["es","西班牙語","site:unam.mx bases de datos relacionales llave foránea llave primaria tabla SQL ejemplo alumnos materias"],["et","愛沙尼亞語","site:ee relatsioonilised andmebaasid välisvõti mitu mitmele seos vahetabel näide SQL ülikool"],["eu","巴斯克語","datu-base erlazionalak SQL kanpoko gakoa gako nagusia taulak adibidea euskaraz"],["fa","波斯語","site:ac.ir پایگاه داده رابطه ای کلید خارجی دانشجو درس جدول ارتباط چند به چند کلید اصلی SQL"],["fi","芬蘭語","site:helsinki.fi tietokannat taulut normalisointi viiteavain SQL esimerkki"],["fr","法語","site:univ-lyon1.fr bases de données SQL clé étrangère association plusieurs à plusieurs table inscription"],["gl","加利西亞語","site:recursos.edu.xunta.gal \"Relación moitos a moitos\" \"táboa\" Base unidade 8"],["he","希伯來語","מסדי נתונים יחסיים מפתח ראשי מפתח זר קשר רבים לרבים טבלת קישור SQL site:ac.il"],["hi","印地語","रिलेशनल डेटाबेस की संरचना प्राथमिक कुंजी विदेशी कुंजी तालिकाओं के बीच संबंध SQL उदाहरण"],["hr","克羅埃西亞語","site:hr baze podataka vanjski ključ veza više prema više vezna tablica primjer SQL fakultet"],["hu","匈牙利語","site:hu relációs adatbázis idegen kulcs több a többhöz kapcsolótábla példa SQL egyetem"],["hy","亞美尼亞語","տվյալների բազաներ աղյուսակների արտաքին բանալի առաջնային բանալի site:am"],["id","印尼語","site:ac.id basis data relasional kunci tamu kunci utama tabel mahasiswa mata kuliah many to many SQL normalisasi"],["is","冰島語","venslagagnagrunnar frumlykill aðallykill aðkomulykill töflur SQL gagnasafnsfræði site:is"],["it","義大利語","site:unibo.it basi di dati SQL chiave esterna studenti esami riferimenti tabella"],["ja","日語","関係データベース 設計 主キー 外部キー 多対多 中間テーブル 正規化 大学 SQL 講義"],["ka","喬治亞語","რელაციური მონაცემთა ბაზები გარე გასაღები ცხრილები პირველადი გასაღები site:ge"],["kk","哈薩克語","реляциялық деректер қоры сыртқы кілт кестелер бастапқы кілт site:kz"],["ko","韓語","관계형 데이터베이스 설계 기본키 외래키 다대다 수강 학생 과목 테이블 정규화 SQL site:ac.kr"],["lt","立陶宛語","site:lt reliacinės duomenų bazės išorinis raktas ryšys daugelis su daugeliu tarpinė lentelė pavyzdys SQL universitetas"],["lv","拉脫維亞語","datu bāzes primārā ārējā atslēga saistīt tabulas piemērs site:lv"],["mk","馬其頓語","релациони бази на податоци надворешен клуч табели примарен клуч site:mk"],["mn","蒙古語","өгөгдлийн сан хүснэгт гадаад түлхүүр анхдагч түлхүүр site:mn"],["ms","馬來語","pangkalan data hubungan kekunci primer kekunci asing banyak ke banyak penormalan jadual SQL site:edu.my"],["ne","尼泊爾語","सम्बन्धात्मक डाटाबेस प्राथमिक कुञ्जी विदेशी कुञ्जी तालिका SQL नेपाली"],["nl","荷蘭語","site:be databanken veel-op-veel relaties tussentabel primaire sleutel vreemde sleutel SQL"],["no","挪威語","site:no databaser mange-til-mange koblingstabell primærnøkkel fremmednøkkel SQL universitet"],["pl","波蘭語","site:edu.pl relacyjne bazy danych klucz obcy tabela pośrednia wiele do wielu przykład SQL"],["pt","葡萄牙語","site:edu.br SQL tabela associativa chave estrangeira chave primária aluno disciplina matrícula muitos para muitos"],["ro","羅馬尼亞語","site:ro baze de date relaționale cheie străină relație mulți la mulți tabel de legătură exemplu SQL universitate"],["ru","俄語","site:ru реляционные базы данных внешний ключ связь многие ко многим промежуточная таблица пример SQL университет"],["sk","斯洛伐克語","site:sk relačné databázy vzťah M:N prepájacia tabuľka cudzí kľúč SQL príklad univerzita"],["sl","斯洛維尼亞語","site:si podatkovne baze tuji ključ povezovalna tabela mnogo proti mnogo SQL primer univerza"],["sq","阿爾巴尼亞語","baza e të dhënave çelësi i huaj tabelat relacionale universitet"],["sr","塞爾維亞語","site:rs релационе базе података страни кључ веза више према више SQL пример факултет"],["sv","瑞典語","site:se databaser många till många kopplingstabell främmande nyckel primärnyckel SQL universitet"],["sw","斯瓦希里語","hifadhidata ya uhusiano ufunguo wa kigeni jedwali msingi SQL Kiswahili"],["ta","泰米爾語","தொடர்புநிலை தரவுத்தளம் முதன்மைச் சாவி அயல் சாவி அட்டவணை SQL தரவுத்தள வடிவமைப்பு"],["th","泰語","site:ac.th ฐานข้อมูลเชิงสัมพันธ์ คีย์หลัก คีย์นอก นักศึกษา วิชา ลงทะเบียน ความสัมพันธ์แบบกลุ่มต่อกลุ่ม SQL"],["tl","他加祿語","site:help.libreoffice.org/latest/tl kaugnayan mga talahanayan primary key mga relasyon Database"],["tr","土耳其語","ilişkisel veritabanı çoktan çoğa ilişki ara tablo yabancı anahtar site:edu.tr"],["uk","烏克蘭語","site:edu.ua реляційні бази даних зовнішній ключ зв’язок багато до багатьох проміжна таблиця приклад SQL"],["ur","烏爾都語","ریلیشنل ڈیٹا بیس میں ٹیبلز کے درمیان تعلق پرائمری کلید فارن کی SQL مثال"],["uz","烏茲別克語","relyatsion ma’lumotlar bazasi jadvallar tashqi kalit birlamchi kalit site:uz"],["vi","越南語","site:edu.vn cơ sở dữ liệu quan hệ khóa chính khóa ngoại bảng sinh viên môn học SQL chuẩn hóa"],["zh","中文","關聯式資料庫 設計 多對多 中介表 外鍵 課程 學生 site:edu.tw"]],"total":57}},"examples":[{"title":"多對多的設計案例","sql":"SELECT t.主題, l.語言, s.機構與地區, s.設計摘要, s.網址\nFROM 設計主題 AS t\nJOIN 來源主題 AS m ON m.主題代碼 = t.主題代碼\nJOIN 研究來源 AS s ON s.來源編號 = m.來源編號\nJOIN 語言檢索 AS l ON l.語言代碼 = s.語言代碼\nWHERE t.主題 = '多對多'\nORDER BY s.來源編號;","data":{"columns":["主題","語言","機構與地區","設計摘要","網址"],"rows":[["多對多","中文","台灣・中華科技大學教材","用學號及課程代號建立選課表，學生、課程各對選課表形成一對多。","https://cc.cust.edu.tw/~ccchen/doc/db_02.pdf#page=42"],["多對多","英語","PostgreSQL 官方文件","以 order_items 同時參照商品和訂單，兩個外鍵合為主鍵，另記這一項的數量。","https://www.postgresql.org/docs/current/ddl-constraints.html"],["多對多","土耳其語","土耳其・Çukurova 大學網站","以第三張中介表把多對多拆成兩條一對多關聯。","https://abs.cu.edu.tr/Dokumanlar/2015/BL%20213/924810288_veritabani-i_ders_notu_4.pdf#page=11"],["多對多","喬治亞語","喬治亞・University of Georgia 論文","人員遴選模型以 selection 連接應徵者與評分類別，遴選狀態及日期跟著該筆關係儲存。","https://ug.edu.ge/storage/disertations/April2021/dGOCcJXeRl2UZB73RV9s.pdf#page=77"],["多對多","亞美尼亞語","亞美尼亞・YBMC 收錄資訊教材","將重複的學校與評審主席資料分開存放，第三表保留兩方代碼。","https://ybmc.am/wp-content/uploads/2023/10/informatika-12.pdf#page=22"],["多對多","日語","日本・金子邦彦研究室","學生表與課程表各有主鍵，成績表以兩個外鍵連到學生和課程，表達多對多的修課關係。","https://www.kkaneko.jp/de/de/index.html"],["多對多","越南語","越南・順化大學師範學院","考試成績表 diemthi 用課號和學號組成複合主鍵，兩欄分別以外鍵參照課程表與學生表。","https://csdlkhoahoc.hueuni.edu.vn/data/2021/11/SachCSDL_bannop.pdf#page=114"],["多對多","印尼語","印尼・印尼大學教師網站","員工與專案的關聯表 proyek_pegawai 以員工編號和專案編號作為兩個外鍵並共同組成主鍵，另記該員工在該專案的工時。","https://staff.blog.ui.ac.id/r-suti/files/2010/03/norm_dbase.pdf#page=4"],["多對多","孟加拉語","孟加拉・教師平台 শিক্ষক বাতায়ন","當一名教師可教多科且同一科可由多人分教時，另建授課表，以兩個外鍵讓教師和科目各自對應多筆授課紀錄。","https://teachers.gov.bd/content/details/1509050"],["多對多","烏爾都語","巴基斯坦・信德省教科書委員會","教師與班級的多對多關係用 TeachersClass 表記錄，每列有自己的主鍵，另存教師和班級的識別碼。","https://portal.stbb.edu.pk/ebooks/pdf_proxy.php?download=1\u0026id=291#page=178"],["多對多","德語","德國波鴻應用科技大學","以 BestellungArtikel 連接訂單和商品兩表，將每筆訂單中各商品的數量 Anzahl 存在這張明細表。","https://datascience.hs-bochum.de/downloads/ws2022_2023/wirtschaftsinformatik2/WInf2-Folien-07.pdf#page=11"],["多對多","瑞典語","瑞典隆德大學工學院（LTH）","以 FastighetÄgare 連接不動產和持有人，將持分比例 ägarandel 記在每一組產權關係上。","https://fileadmin.cs.lth.se/cs/Education/EDAA20/pdf/lab-databaser.pdf#page=14"],["多對多","挪威語","挪威《Digital forretningsforståelse》教材","在每張發票同一商品只列一行的前提下，Fakturalinje 以發票號、商品號兩個外鍵組成主鍵，另存數量。","https://akdigiforr.portfolio.no/download/7e5d68a8-9df4-4093-9f53-81cec9d450e9#page=5"],["多對多","加利西亞語","西班牙加利西亞自治區政府教育資源庫","在 OpenOffice Base 的關聯設計範例中，訂單明細以 IDPedido 和 IDArticulo 組成主鍵，另存單價與折扣。","https://recursos.edu.xunta.gal/sites/default/files/recurso/1372346140/unidade08/arquivos/apuntes.pdf#page=15"],["多對多","波蘭語","波蘭・AGH 科技大學","教師與科目可以多對多，Wykładowca_has_Przedmiot 每列用兩個外鍵記錄哪位教師教哪一科。","https://newton.fis.agh.edu.pl/~antek/docs/SPN/SPN_w02_BD.pdf#page=32"],["多對多","捷克語","捷克・布拉格捷克理工大學 ČVUT","圖書與作者透過 autorstvi 連結，將兩個外鍵 id_autor、id_kniha 合成主鍵，避免重複登錄同一組作者與書籍。","https://cw.fel.cvut.cz/b242/_media/courses/b0b36dbs/lab-07-datovymodel.pdf#page=20"],["多對多","斯洛伐克語","斯洛伐克・特爾納瓦大學","選課表用學生和課程的識別碼組成主鍵，學年另存為屬性，因此此例無法重複登記同一學生跨學年重修同一門課。","https://pdfweb.truni.sk/download?e-ucebnice%2Fstrbo-mdbs-2020.pdf=#page=46"],["多對多","羅馬尼亞語","羅馬尼亞・雅西理工大學 TUIASI","商品只屬一類時在商品表存類別外鍵，允許附光碟的書同屬文具與影音類時，改以 prod_categ 逐筆記錄商品和類別配對。","https://rf-opto.etti.tuiasi.ro/docs/files/PAW_2022_MySQL.pdf#page=40"],["多對多","俄語","俄羅斯・下瓦爾托夫斯克國立大學","選課登記表採課程與學生兩個外鍵組成的主鍵，並可在登記表中保存該生修讀該課的成績與評分日期。","https://nvsu.ru/ru/Intellekt/2316/Mamedli_R.EH._Sistemy_upravleniya_bazami_dannykh.pdf#page=49"],["多對多","立陶宛語","立陶宛・維爾紐斯大學學士論文原型","原型分設 UserRole 和 UserForm 兩張關聯表，在後者用 RelationshipType 區分使用者是表單擁有者或審核人。","https://epublications.vu.lt/object/elaba%3A81705081/MAIN#page=20"]],"truncated":false}},{"title":"沒有收錄來源的語言","sql":"SELECT l.語言, l.代表搜尋詞\nFROM 語言檢索 AS l LEFT JOIN 研究來源 AS s USING (語言代碼)\nWHERE s.來源編號 IS NULL ORDER BY l.語言代碼;","data":{"columns":["語言","代表搜尋詞"],"rows":[["斯瓦希里語","hifadhidata ya uhusiano ufunguo wa kigeni jedwali msingi SQL Kiswahili"],["他加祿語","site:help.libreoffice.org/latest/tl kaugnayan mga talahanayan primary key mga relasyon Database"]],"truncated":false}},{"title":"來源與主題統計","sql":"SELECT COUNT(DISTINCT s.來源編號) AS 文件數,\n       COUNT(DISTINCT s.語言代碼) AS 收錄語言數,\n       COUNT(DISTINCT m.主題代碼) AS 主題數, COUNT(*) AS 標註數\nFROM 研究來源 AS s JOIN 來源主題 AS m USING (來源編號);","data":{"columns":["文件數","收錄語言數","主題數","標註數"],"rows":[[65,55,8,135]],"truncated":false}},{"title":"各主題的文件數","sql":"SELECT t.主題, COUNT(m.來源編號) AS 文件數, t.驗證問題\nFROM 設計主題 AS t LEFT JOIN 來源主題 AS m USING (主題代碼)\nGROUP BY t.主題代碼 ORDER BY 文件數 DESC, t.主題代碼;","data":{"columns":["主題","文件數","驗證問題"],"rows":[["主表與外鍵",37,"多方能否透過相同意義、相容型別的欄位回到唯一父列？"],["多對多",20,"兩端都可能重複時，是否用中介表保存每次配對？"],["唯一識別",16,"每列代表什麼，哪個編號能穩定且唯一地識別它？"],["分表與正規化",15,"同一份屬性是否重複出現在不同列，應由哪張表維護？"],["複合鍵",13,"同一組編號能否重複，是否還需期別、行號或事件識別碼？"],["完整性與配對品質",13,"如何驗證缺漏、孤兒、重複配對與異動後的影響？"],["關係上的屬性",12,"數量、單價、成績或狀態是否屬於一次關係或事件？"],["跨表查詢",9,"連接後是否遺漏零筆紀錄或重複計算同一事件？"]],"truncated":false}}],"unused":{"SELECT p.* FROM \"語言檢索\" AS p WHERE NOT EXISTS (SELECT 1 FROM \"研究來源\" AS c WHERE p.\"語言代碼\" = c.\"語言代碼\")":{"columns":["語言代碼","語言","代表搜尋詞"],"rows":[["sw","斯瓦希里語","hifadhidata ya uhusiano ufunguo wa kigeni jedwali msingi SQL Kiswahili"],["tl","他加祿語","site:help.libreoffice.org/latest/tl kaugnayan mga talahanayan primary key mga relasyon Database"]],"truncated":false}}}</script>
+<script type="module">
+const renderGraph=(()=>{
+const SVG = "http://www.w3.org/2000/svg";
+
+function html(tag, cls, text) {
+  const el = document.createElement(tag);
+  el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function svg(tag, attrs) {
+  const el = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  return el;
+}
+
+const icons = {
+  table: "M5 3.5h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM3 9h18M3 15h18M10 9v11",
+  open: "M6 18 18 6M7 6h11v11",
+  minus: "M5 12h14",
+  plus: "M5 12h14M12 5v14",
+  fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+  pan: "M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5",
+};
+
+function icon(name) {
+  const el = svg("svg", {viewBox: "0 0 24 24", "aria-hidden": "true", class: "er-icon"});
+  el.append(svg("path", {d: icons[name]}));
+  return el;
+}
+
+function button(cls, title, action) {
+  const el = html("button", cls);
+  el.type = "button";
+  el.title = title;
+  el.setAttribute("aria-label", title);
+  el.addEventListener("click", action);
+  return el;
+}
+
+function tableCard(table, foreign, onTable) {
+  const card = button("er-card", `開啟資料表「${table.name}」`, () => onTable(table.name));
+  const head = html("span", "er-head");
+  head.append(icon("table"), html("strong", "er-name", table.name),
+    html("span", "er-count", `${table.count.toLocaleString("zh-TW")} 筆`), icon("open"));
+  card.append(head);
+  const rows = new Map();
+  const compound = table.columns.some(column => column.pk > 1);
+  for (const {name, type, pk} of table.columns) {
+    const row = html("span", "er-field");
+    const keys = html("span", "er-keys");
+    if (pk) keys.append(html("span", "er-pk", compound ? `PK${pk}` : "PK"));
+    if (foreign.has(name)) keys.append(html("span", "er-fk", "FK"));
+    row.append(keys, html("span", "er-name", name), html("span", "er-type", type));
+    card.append(row);
+    rows.set(name, row);
+  }
+  return {card, rows, table};
+}
+
+// Work back from child tables so that each parent sits close to its children.
+function layers(nodes, links) {
+  const children = new Map([...nodes.keys()].map(name => [name, []]));
+  for (const {child, parent} of links) children.get(parent).push(child);
+  const depth = new Map();
+  function rank(name) {
+    if (depth.has(name)) return depth.get(name);
+    depth.set(name, 0);
+    const level = Math.max(-1, ...children.get(name).map(rank)) + 1;
+    depth.set(name, level);
+    return level;
+  }
+  const max = Math.max(0, ...[...nodes.keys()].map(rank));
+  const columns = Array.from({length: max + 1}, () => []);
+  const isolated = [];
+  for (const [name, node] of nodes) {
+    if (!rank(name) && !links.some(link => link.child === name)) isolated.push(node);
+    else columns[max - rank(name)].push(node);
+  }
+  for (const node of isolated) {
+    if (columns.length < 3 && columns.every(col => col.length)) columns.push([]);
+    columns.reduce((a, b) => a.length <= b.length ? a : b).push(node);
+  }
+  // Align sibling tables with the order of their foreign keys on the right.
+  for (let i = columns.length - 2; i >= 0; i--) {
+    const order = new Map();
+    for (const {table} of columns[i + 1]) {
+      for (const {name} of table.columns) {
+        for (const link of links) {
+          if (link.child === table.name && link.columns[0] === name && !order.has(link.parent)) {
+            order.set(link.parent, order.size);
+          }
+        }
+      }
+    }
+    const position = node => order.get(node.table.name) ?? order.size;
+    columns[i].sort((a, b) => position(a) - position(b));
+  }
+  return columns;
+}
+
+function traceLinks(stage, nodes, routes) {
+  const canHover = matchMedia("(hover: hover) and (pointer: fine)");
+  let hovered, focused;
+  function highlight() {
+    const target = focused || hovered;
+    stage.classList.toggle("er-tracing", Boolean(target));
+    for (const el of stage.querySelectorAll(".er-linked")) el.classList.remove("er-linked");
+    if (!target) return;
+    for (const {from, to, group, link} of routes) {
+      if (target !== from.card && target !== to.card && target !== group) continue;
+      for (const el of [group, from.card, to.card]) el.classList.add("er-linked");
+      for (const name of link.references) from.rows.get(name).classList.add("er-linked");
+      for (const name of link.columns) to.rows.get(name).classList.add("er-linked");
+    }
+  }
+  function track(el) {
+    el.addEventListener("pointerenter", event => {
+      if (event.pointerType === "touch" || !canHover.matches) return;
+      hovered = el;
+      highlight();
+    });
+    el.addEventListener("pointerleave", () => {
+      if (hovered !== el) return;
+      hovered = null;
+      highlight();
+    });
+  }
+  for (const {group} of routes) track(group);
+  for (const {card} of nodes.values()) {
+    const related = routes.filter(r => r.from.card === card || r.to.card === card);
+    if (!related.length) continue;
+    card.setAttribute("aria-description", related.map(r => r.group.querySelector("title").textContent).join("。"));
+    track(card);
+    card.addEventListener("focus", () => {
+      if (!card.matches(":focus-visible")) return;
+      focused = card;
+      highlight();
+    });
+    card.addEventListener("blur", () => {
+      focused = null;
+      highlight();
+    });
+  }
+}
+
+function draw(stage, tables, links, onTable) {
+  stage.classList.remove("er-tracing");
+  const lines = svg("svg", {class: "er-lines", "aria-hidden": "true"});
+  stage.replaceChildren(lines);
+  const nodes = new Map();
+  for (const table of tables) {
+    const foreign = new Set(links.filter(link => link.child === table.name).flatMap(link => link.columns));
+    const node = tableCard(table, foreign, onTable);
+    nodes.set(table.name, node);
+    stage.append(node.card);
+  }
+
+  const columns = layers(nodes, links);
+  const pad = 26, gapX = 92, gapY = 32;
+  const height = Math.max(...columns.map(col =>
+    col.reduce((sum, {card}) => sum + card.offsetHeight + gapY, -gapY)));
+  let x = pad;
+  columns.forEach((col, index) => {
+    const width = Math.max(...col.map(({card}) => card.offsetWidth));
+    const content = col.reduce((sum, {card}) => sum + card.offsetHeight + gapY, -gapY);
+    let y = (height - content) / 2;
+    for (const node of col) {
+      node.index = index;
+      node.card.style.left = `${x}px`;
+      node.card.style.width = `${width}px`;
+      node.y = y;
+      y += node.card.offsetHeight + gapY;
+    }
+    x += width + gapX;
+  });
+
+  // Route long connections above intervening columns, never through their cards.
+  const routes = links.map(link => ({
+    link, from: nodes.get(link.parent), to: nodes.get(link.child), group: svg("g", {}),
+  }));
+  let top = pad;
+  for (const route of routes) {
+    if (route.to.index !== route.from.index + 1) {
+      route.lane = top;
+      top += 28;
+    }
+  }
+  for (const node of nodes.values()) node.card.style.top = `${top + node.y}px`;
+  const width = x - gapX + pad;
+  stage.style.width = `${width}px`;
+  stage.style.height = `${top + height + pad}px`;
+  const center = (node, field) => {
+    const row = node.rows.get(field);
+    return node.card.offsetTop + node.card.clientTop + row.offsetTop + row.offsetHeight / 2;
+  };
+  for (const {link, from, to, group, lane} of routes) {
+    const one = to.table.columns.filter(c => c.pk).every(c => link.columns.includes(c.name));
+    const title = svg("title", {});
+    title.textContent = `${link.child}（${link.columns.join("、")}）→ ${link.parent}（${link.references.join("、")}）`;
+    group.append(title);
+    link.columns.forEach((column, i) => {
+      const a = from.card.offsetLeft + from.card.offsetWidth, b = to.card.offsetLeft;
+      const y1 = center(from, link.references[i]), y2 = center(to, column);
+      const d = lane
+        ? `M${a} ${y1} h20 V${lane} H${b - 20} V${y2} H${b}`
+        : `M${a} ${y1} C${a + 53} ${y1}, ${b - 53} ${y2}, ${b} ${y2}`;
+      group.append(svg("path", {d}));
+      for (const [cx, cy, dx, value] of [[a, y1, 12, "1"], [b, y2, -12, one ? "1" : "N"]]) {
+        const text = svg("text", {x: cx + dx, y: cy - 8});
+        text.textContent = value;
+        group.append(svg("circle", {cx, cy, r: 4, class: dx > 0 ? "er-origin" : "er-target"}), text);
+      }
+    });
+    lines.append(group);
+  }
+  traceLinks(stage, nodes, routes);
+}
+
+function renderGraph(container, schema, onTable) {
+  const panel = html("section", "er-panel");
+  const toolbar = html("div", "er-tools");
+  const viewport = html("div", "er-viewport");
+  viewport.tabIndex = 0;
+  viewport.setAttribute("role", "region");
+  viewport.setAttribute("aria-label", "資料表關聯圖，可捲動或使用方向鍵移動");
+  const canvas = html("div", "er-canvas");
+  const stage = html("div", "er-stage");
+  canvas.append(stage);
+  viewport.append(canvas);
+  const legend = html("div", "er-legend");
+  legend.append(html("span", "er-pk", "PK"), "主鍵", html("span", "er-fk", "FK"), "外鍵",
+    html("span", "er-edge", "1 ── N"), "一對多", html("span", "er-hint", "點選資料表查看內容"));
+  panel.append(toolbar, viewport, legend);
+  container.replaceChildren(panel);
+
+  const data = schema.tables.filter(table => table.kind === "data");
+  const meta = schema.tables.filter(table => table.kind === "meta");
+  const tabs = html("div", "er-tabs");
+  const dataTab = button("er-tab", "資料表", () => display(data));
+  const metaTab = button("er-tab", "來源紀錄", () => display(meta));
+  dataTab.textContent = "資料表";
+  metaTab.textContent = "來源紀錄";
+  if (data.length && meta.length) tabs.append(dataTab, metaTab);
+  else tabs.textContent = data.length ? "資料表" : "來源紀錄";
+  const caption = html("div", "er-caption");
+  const summary = html("span", "er-summary");
+  caption.append(tabs, summary);
+  const pan = html("span", "er-pan");
+  pan.append(icon("pan"), "左右捲動");
+  const zoomStatus = html("span", "sr");
+  zoomStatus.setAttribute("role", "status");
+  const controls = html("div", "er-controls");
+  const minus = button("er-tool", "縮小", () => zoom(scale - 0.1));
+  const reset = button("er-tool er-reset", "重設為 100%", () => zoom(1));
+  const plus = button("er-tool", "放大", () => zoom(scale + 0.1));
+  const fit = button("er-tool", "符合視窗", () => zoom(fitScale()));
+  minus.append(icon("minus"));
+  plus.append(icon("plus"));
+  fit.append(icon("fit"));
+  controls.append(minus, reset, plus, fit);
+  toolbar.append(caption, pan, controls, zoomStatus);
+
+  function updatePan() {
+    pan.hidden = viewport.scrollWidth <= viewport.clientWidth;
+  }
+  new ResizeObserver(updatePan).observe(viewport);
+
+  let scale = 1;
+  function fitScale() {
+    return Math.min(viewport.clientWidth / stage.offsetWidth, viewport.clientHeight / stage.offsetHeight);
+  }
+  function zoom(value, preserveCenter = true) {
+    const x = (viewport.scrollLeft + viewport.clientWidth / 2 - canvas.offsetLeft) / scale;
+    const y = (viewport.scrollTop + viewport.clientHeight / 2 - canvas.offsetTop) / scale;
+    scale = Math.max(0.25, Math.min(2, Math.floor(value * 100 + 1e-8) / 100));
+    stage.style.transform = `scale(${scale})`;
+    canvas.style.width = `${Math.ceil(stage.offsetWidth * scale)}px`;
+    canvas.style.height = `${Math.ceil(stage.offsetHeight * scale)}px`;
+    reset.textContent = `${Math.round(scale * 100)}%`;
+    minus.disabled = scale <= 0.25;
+    plus.disabled = scale >= 2;
+    if (preserveCenter) {
+      viewport.scrollTo(x * scale - viewport.clientWidth / 2, y * scale - viewport.clientHeight / 2);
+      zoomStatus.textContent = `關聯圖縮放至 ${reset.textContent}`;
+    } else {
+      viewport.scrollTo(0, 0);
+    }
+    updatePan();
+  }
+  function display(tables) {
+    dataTab.setAttribute("aria-pressed", String(tables === data));
+    metaTab.setAttribute("aria-pressed", String(tables === meta));
+    const names = new Set(tables.map(t => t.name));
+    const links = schema.links.filter(link => names.has(link.child) && names.has(link.parent));
+    summary.textContent = (data.length ? "" : "無資料 · ") + `${tables.length} 張表 · ${links.length} 組外鍵`;
+    draw(stage, tables, links, onTable);
+    viewport.style.setProperty("--er-needed", stage.style.height);
+    zoom(Math.max(0.85, Math.min(1, fitScale())), false);
+  }
+  display(data.length ? data : meta);
+}
+
+return renderGraph
+})();
+const $ = s => document.querySelector(s)
+const el = (tag,cls='',txt='') => {
+  const node=document.createElement(tag)
+  if(cls)node.className=cls
+  node.textContent=txt
+  return node
+}
+const paths={
+  db:'M3 5a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0M3 5v14a9 3.5 0 0 0 18 0V5M3 12a9 3.5 0 0 0 18 0',
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  table:'M3 4h18v16H3zM3 9h18M3 14.5h18M9 9v11',
+  graph:'M3 3h7v6H3zM14 15h7v6h-7zM6.5 9v7q0 2 2 2h5.5M10 6h5q2 0 2 2v2',
+  code:'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16',
+  shield:'M12 2 3.7 5v6.5q.5 7 8.3 10.5 7.8-3.5 8.3-10.5V5zM8.5 12l2.4 2.4 4.8-5',
+  right:'M9 6l6 6-6 6',left:'M15 6l-6 6 6 6',down:'M6 9l6 6 6-6',
+  upload:'M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4',
+  save:'M12 3v13m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4',
+  refresh:'M20 10a8.5 8.5 0 1 0-1.5 7M20 4v6h-6',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
+  x:'M6 6l12 12M18 6 6 18',bars:'M3 6h18M3 12h18M3 18h18',
+  sort:'m8 9 4-4 4 4m-8 6 4 4 4-4',up:'M12 20V4m-6 6 6-6 6 6',
+  link:'M10 14a5 5 0 0 0 7.2.1l3.1-3.2a5 5 0 0 0-7.1-7.1L11 6M14 10a5 5 0 0 0-7.2-.1L3.7 13a5 5 0 0 0 7.1 7.1L13 18',
+  key:'M13 8a5 5 0 1 0 10 0 5 5 0 1 0-10 0M14 11 3 22M5 20l-2-2M8 17l-2-2',
+  columns:'M3 4h18v16H3zM9 4v16M15 4v16',run:'M6 4v16l14-8z',
+  eye:'M2 12Q12-3 22 12 12 27 2 12M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  arrow:'M5 12h14m-6-6 6 6-6 6',external:'M14 4h6v6M20 4 9 15M10 5H4v15h15v-6',
+  check:'M4 12l5 5L20 6',more:'M5 7h14M5 12h14M5 17h14',
+  book:'M4 4h11l5 5v11H4zM15 4v6h5M8 13h8M8 16h5',
+}
+function icon(key){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','0 0 24 24')
+  svg.setAttribute('aria-hidden','true')
+  svg.classList.add('ico')
+  const path=document.createElementNS(svg.namespaceURI,'path')
+  path.setAttribute('d',paths[key])
+  svg.append(path)
+  return svg
+}
+function button(label,key,action,cls='action'){
+  const b=el('button',cls,label)
+  if(key)b.prepend(icon(key))
+  b.onclick=action
+  return b
+}
+function tool(label,key,action){
+  const b=button('',key,action,'tool')
+  b.title=label
+  b.setAttribute('aria-label',label)
+  return b
+}
+document.querySelectorAll('[data-icon]').forEach(n=>n.prepend(icon(n.dataset.icon)))
+
+const snapshot=JSON.parse(document.getElementById('snapshot').textContent)
+async function api(path,payload){
+  if(path==='/api/schema')return snapshot.schema
+  if(path==='/api/health')return snapshot.health
+  if(path==='/api/query' && snapshot.unused[payload.sql])return snapshot.unused[payload.sql]
+  if(path!=='/api/table')throw Error('此展示檔僅提供公開研究資料。')
+  const {table,match,search,page,size,sort,desc}=payload
+  const {columns,rows}=snapshot.tables[table]
+  const needle=search.toLowerCase()
+  const filtered=rows.filter(row=>Object.entries(match).every(([key,value])=>row[columns.indexOf(key)]===value)&&row.some(cell=>String(cell??'').toLowerCase().includes(needle)))
+  if(sort){
+    const index=columns.indexOf(sort)
+    const compare=new Intl.Collator('zh-Hant',{numeric:true}).compare
+    filtered.sort((a,b)=>compare(a[index],b[index])*(desc?-1:1))
+  }
+  return {columns,rows:filtered.slice((page-1)*size,page*size),total:filtered.length}
+}
+const main=$('#main'),select=$('#db'),detail=$('#detail')
+let db='study',schema,tab='browse',table='',panel='rows',epoch=0,request=0
+let args,searchTimer
+
+const trail=[]
+const localTables=()=>schema.tables.filter(t=>t.kind==='data')
+const info=()=>schema.tables.find(t=>t.name===table)
+const active=(b,on)=>b.setAttribute('aria-pressed',String(on))
+const errorText=err=>err.name==='TimeoutError'?'等候逾時，請重新整理確認目前資料。':err.message
+function menu(open){
+  document.body.classList.toggle('withmenu',open)
+  $('#right').inert=open
+  $('#openMenu').setAttribute('aria-expanded',String(open))
+  if(open)$('#closeMenu').focus()
+}
+matchMedia('(max-width:900px)').addEventListener('change',()=>menu(false))
+$('#openMenu').onclick=()=>menu(true)
+$('#closeMenu').onclick=$('.backdrop').onclick=()=>{menu(false);$('#openMenu').focus()}
+document.querySelectorAll('nav [data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab))
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]'))return
+  if(e.key==='Escape'&&document.body.classList.contains('withmenu'))$('#closeMenu').click()
+
+  if(e.key==='/'&&$('#search')&&!e.target.matches('input,textarea,select')){e.preventDefault();$('#search').focus()}
+})
+function nav(){
+  for(const b of document.querySelectorAll('nav [data-tab]')){
+    active(b,b.dataset.tab===tab)
+    if(b.dataset.tab===tab)$('#crumbPage').textContent=b.textContent
+  }
+  const tree=$('#tables')
+  tree.replaceChildren()
+  for(const [kind,title] of [['data','資料表']]){
+    const items=schema.tables.filter(t=>t.kind===kind)
+    const details=el('details')
+    details.open=kind==='data'||items.some(t=>t.name===table)
+    const h=el('summary','',title)
+    h.append(el('span','count',items.length),icon('down'))
+    details.append(h)
+    for(const t of items){
+      const b=button('',kind==='view'?'eye':'table',()=>go('browse',t.name),'tablelink')
+      b.append(el('span','tname',t.name),el('span','num',t.count.toLocaleString()))
+      b.title=t.name
+      active(b,t.name===table&&tab==='browse')
+      details.append(b)
+    }
+    if(!items.length)details.append(el('div','none','尚未匯入'))
+    tree.append(details)
+  }
+}
+async function loadDB(name,keep=false,initial=false){
+  const version=++epoch
+  ++request
+  menu(false)
+  db=name
+  select.value=db
+  $('#crumbDB').textContent=select.selectedOptions[0].text
+  $('#connection').textContent='讀取中'
+  clearTimeout(searchTimer)
+  $('#tables').replaceChildren()
+  main.replaceChildren(el('p','quiet','正在讀取資料庫…'))
+  schema=null
+  try{
+    const s=await api('/api/schema',{db})
+    if(version!==epoch)return
+    schema=s
+  
+    $('#connection').textContent='公開資料副本'
+    if(!keep||!info()){
+      table=(db==='study'?'研究來源':db==='demo'?'顧客':localTables()[0]?.name)||''
+      keep=false
+    }
+    go(keep?tab:'browse',table,keep)
+  }catch(e){
+    if(version!==epoch)return
+    $('#connection').textContent='無法連線'
+    main.replaceChildren(el('p','warning',errorText(e)),button('重新連線','refresh',()=>loadDB(db)))
+  }
+}
+function go(view,name=table,keep=false){
+  if(!schema)return
+  const moveFocus=document.activeElement.closest('#sidebar, #detail, #main')
+  ++epoch
+  ++request
+  clearTimeout(searchTimer)
+  menu(false)
+  if(detail.open)detail.close()
+  tab=view
+  table=name
+  if(!keep){
+    trail.length=0
+    panel='rows'
+    args={page:1,size:25,search:'',sort:'',desc:false,match:{}}
+  }
+  nav()
+  main.replaceChildren()
+  main.scrollTop=0
+  if(moveFocus)main.focus({preventScroll:true})
+  if(view==='browse')browse()
+  if(view==='health')health()
+  if(view==='sql')sqlPage()
+  if(view==='graph'){
+    heading('關聯圖','選取資料表即可瀏覽內容')
+    const canvas=el('div','graph-area')
+    main.append(canvas)
+    Promise.resolve({renderGraph}).then(({renderGraph})=>{
+      if(canvas.isConnected)renderGraph(canvas,schema,n=>go('browse',n))
+    }).catch(e=>canvas.replaceChildren(el('p','warning',errorText(e))))
+  }
+}
+function heading(title,desc){
+  const head=el('div','heading'),txt=el('div')
+  txt.append(el('h1','',title),el('p','sub',desc))
+  head.append(txt)
+  main.append(head)
+  return head
+}
+function browse(){
+  const t=info()
+  if(!t)throw Error('請選擇資料表')
+  const foreign=schema.links.filter(k=>[k.child,k.parent].includes(table))
+  const previous=trail.at(-1)
+  if(previous){
+    const back=button('返回 '+previous.table,'left',()=>{
+      trail.pop()
+      args=previous.args
+      panel='rows'
+      go('browse',previous.table,true)
+    },'inline return-table')
+    main.append(back)
+  }
+  const h=heading(table,`${t.count.toLocaleString()} 筆資料　·　${t.columns.length} 個欄位　·　${foreign.length} 條關聯`)
+  const tabs=el('div','switch')
+  for(const [v,label,ico] of [['rows','資料','table'],['cols','欄位結構','columns']]){
+    const b=button(label,ico,()=>{
+      if(panel===v)return
+      panel=v
+      go('browse',table,true)
+      $('.switchbtn[aria-pressed=true]').focus()
+    },'switchbtn')
+    active(b,panel===v)
+    tabs.append(b)
+  }
+  h.append(tabs)
+  if(panel==='rows'&&table==='研究來源'&&!previous){
+    h.querySelector('.sub').textContent+='　·　點選一筆資料，查看相關主題與原始出處'
+  }
+  if(panel==='cols')return columns(t,foreign)
+  const wrap=el('section','data-box'),bar=el('div','tablebar')
+  const finder=el('label','finder')
+  const input=el('input')
+  input.type='search'
+  input.value=args.search
+  input.id='search'
+  input.name='search'
+  input.autocomplete='off'
+  input.placeholder='搜尋所有欄位…'
+  input.setAttribute('aria-label','搜尋此表所有欄位')
+  input.setAttribute('aria-keyshortcuts','/')
+  finder.append(icon('search'),input,el('kbd','','/'))
+  input.oninput=()=>{
+    ++request
+    args.search=input.value
+    args.page=1
+    exporter.disabled=true
+    data.inert=true
+    clearTimeout(searchTimer)
+    searchTimer=setTimeout(fetchRows,240)
+  }
+  input.onkeydown=e=>{if(e.key==='Enter'){clearTimeout(searchTimer);fetchRows()}}
+  const exporter=button('匯出本頁','save',null)
+  exporter.id='export'
+  exporter.disabled=true
+  bar.append(finder,button('查看關聯','graph',()=>go('graph'),'action relate'),exporter)
+  if(Object.keys(args.match).length){
+    const badge=button(matchLabel(args.match),'x',()=>{args.match={};args.page=1;go('browse',table,true)},'filterbadge')
+    badge.title='清除關聯篩選'
+    badge.setAttribute('aria-label',badge.title+' '+badge.textContent)
+    main.append(badge)
+  }
+  const data=el('div','results')
+  data.id='data'
+  wrap.append(bar,data)
+  main.append(wrap)
+  fetchRows()
+}
+function columns(t,links){
+  const box=el('section','data-box structure')
+  const grid=el('div','scroll')
+  const fields=el('table','struct')
+  const tr=fields.createTHead().insertRow()
+  for(const label of ['欄位','型別','鍵值','參照'])tr.append(el('th','',label))
+  const body=fields.createTBody()
+  for(const c of t.columns){
+    const row=body.insertRow()
+    row.insertCell().textContent=c.name
+    row.insertCell().textContent=c.type
+    const badges=row.insertCell(),refs=row.insertCell()
+    if(c.pk)badges.append(el('span','pill warm','主鍵 '+c.pk))
+    for(const k of links.filter(k=>k.child===table&&k.columns.includes(c.name))){
+      badges.append(el('span','pill blue','外鍵'))
+      refs.append(button(k.parent+' · '+k.references[k.columns.indexOf(c.name)],'link',()=>go('browse',k.parent),'inline'))
+    }
+  }
+  grid.append(fields)
+  box.append(grid)
+  main.append(box)
+  const incoming=links.filter(k=>k.parent===table)
+  if(incoming.length){
+    const foot=el('div','incoming','參照此表')
+    for(const k of incoming)foot.append(button(k.child+' · '+k.columns.join('、'),'link',()=>go('browse',k.child),'inline'))
+    main.append(foot)
+  }
+}
+function download(data,name){
+  const escape=value=>{
+    let s=String(value??'')
+    if(typeof value==='string'&&/^\s*[=+\-@\t\r]/.test(s))s="'"+s
+    return '"'+s.replaceAll('"','""')+'"'
+  }
+  const csv=[data.columns,...data.rows].map(r=>r.map(escape).join(',')).join('\r\n')
+  const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}))
+  const a=el('a')
+  a.href=url
+  a.download=name+'.csv'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+const matchLabel=match=>Object.entries(match).map(([k,v])=>k+' = '+v).join('、')
+function showDetail(cols,row,title){
+  const top=el('div','dialoghead'),h=el('h2','',title)
+  h.id='detail-title'
+  top.append(h,tool('關閉','x',()=>detail.close()))
+  const list=el('dl')
+  cols.forEach((key,i)=>{
+    const dd=el('dd','',row[i]??'NULL')
+    dd.dir='auto'
+    if(db==='study'&&key==='網址'&&/^https?:\/\//.test(row[i])){
+      const a=el('a','inline','開啟原始來源')
+      a.href=row[i]
+      a.target='_blank'
+      a.rel='noreferrer noopener'
+      a.append(icon('external'))
+      dd.replaceChildren(a)
+    }
+    list.append(el('dt','',key),dd)
+  })
+  detail.replaceChildren(top)
+  if(tab==='browse'){
+    const targets=schema.links.filter(k=>k.child===table||k.parent===table)
+    if(targets.length){
+      const links=el('section','row-links')
+      links.append(el('h3','','關聯資料'))
+      for(const k of targets){
+        const forward=k.child===table,linked=forward?k.parent:k.child
+        const from=forward?k.columns:k.references,to=forward?k.references:k.columns
+        const match=Object.fromEntries(to.map((key,i)=>[key,row[cols.indexOf(from[i])]]))
+        const missing=Object.values(match).some(v=>v==null)
+        const link=button('','link',()=>{
+          trail.push({table,args})
+          args={page:1,size:args.size,search:'',sort:'',desc:false,match}
+          go('browse',linked,true)
+        },'linked')
+        const label=el('span')
+        label.append(el('strong','',linked),el('small','',missing?'外鍵為空，無法對應':matchLabel(match)))
+        link.disabled=missing
+        link.append(label,el('span','relation-kind',forward?'此筆參照':'參照此筆'),icon('right'))
+        links.append(link)
+      }
+      detail.append(links)
+    }
+  }
+  detail.append(list)
+  detail.showModal()
+  detail.scrollTop=0
+}
+detail.onclick=e=>{if(e.target===detail&&e.clientX<detail.getBoundingClientRect().left)detail.close()}
+function makeGrid(data,sortable){
+  const scroll=el('div','scroll'),grid=el('table','records')
+  const sources=sortable&&db==='study'&&table==='研究來源'
+  grid.setAttribute('aria-label',sortable?table:'SQL 查詢結果')
+  if(sources)grid.classList.add('sources')
+  const visible=data.columns.map((_,i)=>i).filter(i=>!sources||i<5)
+  const header=grid.createTHead().insertRow()
+  for(const i of visible){
+    const key=data.columns[i],th=el('th')
+    if(sortable){
+      const col=info().columns[i]
+      const fk=schema.links.some(l=>l.child===table&&l.columns.includes(key))
+      const btn=button(key,col.pk?'key':fk?'link':null,()=>{
+        args.desc=args.sort===key?!args.desc:false
+        args.sort=key;args.page=1
+        fetchRows('.sortbtn',i)
+      },'sortbtn')
+      const direction=args.sort===key?(args.desc?'descending':'ascending'):'none'
+      th.setAttribute('aria-sort',direction)
+      btn.append(icon(direction==='none'?'sort':args.desc?'down':'up'))
+      th.append(btn)
+    }else th.textContent=key
+    header.append(th)
+  }
+  const more=el('th','endcol')
+  more.append(el('span','sr','詳細資料'))
+  header.append(more)
+  const body=grid.createTBody()
+  for(const [i,row] of data.rows.entries()){
+    const tr=body.insertRow()
+    const n=(sortable?(args.page-1)*args.size:0)+i+1
+    const open=()=>{
+      tr.querySelector('button').focus({preventScroll:true})
+      showDetail(data.columns,row,(sortable?table:'查詢結果')+'  /  第 '+n+' 筆')
+    }
+    tr.onclick=open
+    visible.forEach(j=>{
+      const key=data.columns[j],value=row[j],td=tr.insertCell()
+      const val=el('span','value',value??'NULL')
+      val.dir='auto'
+      if(value===null)val.classList.add('null')
+      else if(db==='study'&&key==='證據類型'){
+        val.className='pill '+({'原廠文件':'violet','地方教材':'blue','機構實例':'green'}[value]||'')
+      }else if(db==='study'&&key==='語言代碼')val.classList.add('iso')
+      else if(sortable&&info().columns[j].pk)val.classList.add('pk')
+      else if(typeof value==='number')val.classList.add('numeric')
+      if(sources&&j===1)val.classList.add('org')
+      if(sources&&j===4)td.className='longtext'
+      td.title=String(value??'NULL')
+      td.append(val)
+    })
+    const arrow=tool('查看第 '+n+' 筆','right',e=>{e.stopPropagation();open()})
+    tr.insertCell().append(arrow)
+  }
+  scroll.append(grid)
+  if(!data.rows.length){
+    const filtered=sortable&&(args.search||Object.keys(args.match).length)
+    const empty=el('div','no-results')
+    empty.append(el('p','',!sortable?'查詢沒有傳回資料':filtered?'找不到符合條件的資料':'這張表還沒有資料'))
+    if(filtered)empty.append(button(args.search?'清除搜尋':'清除關聯篩選','x',()=>{
+      if(args.search){
+        const input=$('#search')
+        input.value=''
+        input.focus()
+        input.dispatchEvent(new Event('input'))
+      }else $('.filterbadge').click()
+    },'inline'))
+    scroll.append(empty)
+  }
+  return scroll
+}
+async function fetchRows(focusSelector,index=0){
+  const id=++request,box=$('#data'),exporter=$('#export')
+  if(!box)return
+  box.setAttribute('aria-busy','true')
+  box.inert=true
+  exporter.disabled=true
+  try{
+    const data=await api('/api/table',{db,table,...args})
+    if(request!==id)return
+    exporter.disabled=!data.rows.length
+    exporter.onclick=()=>download(data,table+'_'+args.page)
+    const footer=el('div','pager'),pages=Math.max(1,Math.ceil(data.total/args.size))
+    const page=args.page
+    const change=(n,focus)=>{args.page=n;fetchRows(focus)}
+    const prev=tool('上一頁','left',()=>change(page-1,'.pager button:first-of-type'))
+    const next=tool('下一頁','right',()=>change(page+1,'.pager button:last-of-type'))
+    prev.disabled=page===1
+    next.disabled=page>=pages
+    const size=el('select')
+    size.setAttribute('aria-label','每頁筆數')
+    for(const count of [10,25,50,100])size.add(new Option(`每頁 ${count} 筆`,count))
+    size.value=args.size
+    size.onchange=()=>{args.size=Number(size.value);change(1,'.pager select')}
+    const start=(args.page-1)*args.size
+    const status=el('span','range',data.total?`${start+1}–${start+data.rows.length} ／ 共 ${data.total.toLocaleString()} 筆`:'0 筆資料')
+    status.setAttribute('role','status')
+    footer.append(status,size,prev,el('span','pnum',`${args.page} / ${pages}`),next)
+    box.replaceChildren(makeGrid(data,true),footer)
+    box.inert=false
+    if(focusSelector&&document.activeElement===document.body){
+      const target=box.querySelectorAll(focusSelector)[index]
+      if(target?.disabled)footer.querySelector('button:enabled')?.focus()
+      else target?.focus()
+    }
+  }catch(e){
+    if(request!==id)return
+    box.inert=false
+    const warning=el('p','warning',errorText(e))
+    warning.setAttribute('role','alert')
+    box.replaceChildren(warning,button('重試','refresh',()=>fetchRows(),'inline'))
+  }finally{if(request===id)box.removeAttribute('aria-busy')}
+}
+
+function sqlPage(){
+  heading('SQL 範例','選擇範例，查看建立展示檔時由 SQLite 執行的查詢結果。')
+  const inputs=el('section','data-box editor'),bar=el('div','tablebar')
+  const selector=el('select')
+  selector.setAttribute('aria-label','切換查詢範例')
+  snapshot.examples.forEach(({title},i)=>selector.add(new Option(title,i)))
+  bar.append(selector,el('span','example-tag','唯讀快照'))
+  const code=el('pre','example-code')
+  const out=el('section','data-box output')
+  inputs.append(bar,code)
+  main.append(inputs,out)
+  function show(){
+    const {title,sql,data}=snapshot.examples[Number(selector.value)]
+    code.textContent=sql
+    const tools=el('div','tablebar')
+    tools.append(el('strong','',data.rows.length+' 筆結果'),button('匯出結果','save',()=>download(data,title)))
+    out.replaceChildren(tools,makeGrid(data,false))
+  }
+  selector.onchange=show
+  show()
+}
+async function health(){
+  heading('資料檢查','核對檔案完整性、外鍵和每張表實際被引用的筆數')
+  const loading=el('p','quiet','正在檢查資料庫與跨表關聯…')
+  loading.setAttribute('role','status')
+  main.append(loading)
+  let result
+  try{
+    result=await api('/api/health',{db})
+  }catch(e){
+    if(!loading.isConnected)return
+    loading.className='warning'
+    loading.textContent=errorText(e)
+    main.append(button('重新檢查','refresh',()=>go('health'),'inline'))
+    return
+  }
+  if(!loading.isConnected)return
+  loading.remove()
+  const {issue,groups,coverage}=result
+  const count=groups.flat().length
+  const report=el('div','data-box report')
+  function line(title,desc,ok){
+    const section=el('section','testline')
+    const text=el('div')
+    text.append(el('h3','',title),el('p','sub',desc))
+    section.append(el('span','pill '+(ok?'green':'warm'),ok?'通過':'待確認'),text)
+    report.append(section)
+  }
+  line('檔案與外鍵完整性',issue||'SQLite 完整性檢查正常，已宣告的外鍵沒有違規紀錄。',!issue)
+  line('外鍵路徑連通性',count<2?'目前只有 '+count+' 張匯入表，尚無法驗證跨表關聯。':`共 ${count} 張表，依外鍵分成 ${groups.length} 組。`+(groups.length>1?'不同組之間沒有外鍵路徑。':'各表之間都有路徑，仍須核對鍵值的實際意義。'),count>=2&&groups.length===1)
+  groups.forEach((group,i)=>{
+    const div=el('div','incoming','第 '+(i+1)+' 組')
+    for(const name of group)div.append(button(name,'table',()=>go('browse',name),'inline'))
+    report.append(div)
+  })
+  main.append(report)
+  if(coverage.length){
+    const section=el('section','coverage')
+    section.append(el('h2','','父表引用情形'),el('p','sub','每條關聯分開計算。同一筆被引用多次只計一次，未被引用的資料仍可保留。'))
+    for(const item of coverage)section.append(coverageRow(item))
+    main.append(section)
+  }
+
+}
+function coverageRow({child,parent,columns,references,total,unused,sql}){
+  const entry=el('div','coverage-entry'),row=el('div','coverage-row')
+  const source=el('div'),target=el('div')
+  source.append(el('strong','',child),el('small','',columns.join('、')))
+  target.append(el('strong','',parent),el('small','',references.join('、')))
+  const stats=el('div','coverage-stats')
+  const used=total-unused
+  stats.append(el('span','',total?`已引用 ${used.toLocaleString()} / ${total.toLocaleString()} 筆`:'父表尚無資料'))
+  if(total){
+    const progress=el('progress')
+    progress.max=total
+    progress.value=used
+    progress.setAttribute('aria-label',child+' 已引用的 '+parent+' 筆數')
+    stats.append(progress)
+  }
+  row.append(source,icon('arrow'),target,stats)
+  entry.append(row)
+  if(!unused){
+    row.append(el('span','covered',total?'已全部引用':'無資料'))
+    return entry
+  }
+  const output=el('section','unused-output')
+  output.hidden=true
+  const label='查看未引用 '+unused.toLocaleString()+' 筆'
+  const reveal=button(label,null,async()=>{
+    output.hidden=!output.hidden
+    reveal.setAttribute('aria-expanded',String(!output.hidden))
+    reveal.textContent=output.hidden?label:'收合明細'
+    if(output.hidden)return
+    const loading=el('p','quiet','正在查詢…')
+    loading.setAttribute('role','status')
+    output.replaceChildren(loading)
+    try{
+      const data=await api('/api/query',{db,sql})
+      if(!loading.isConnected)return
+      const status=el('div','tablebar')
+      status.append(el('strong','',parent+' · 未引用 '+data.rows.length+' 筆'+(data.truncated?'（已達顯示上限）':'')),
+        button('匯出結果','save',()=>download(data,parent+'_未引用')))
+      output.replaceChildren(status,makeGrid(data,false))
+    }catch(e){loading.replaceWith(el('p','warning',errorText(e)))}
+  },'inline')
+  reveal.setAttribute('aria-expanded','false')
+  row.append(reveal)
+  entry.append(output)
+  return entry
+}
+loadDB('study')
+
+</script>
+</body>
+</html>
