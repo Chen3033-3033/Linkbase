@@ -1,0 +1,32 @@
+{
+  "tables": [
+    {
+      "name": "顧客",
+      "file": "顧客.csv",
+      "primary_key": ["顧客編號"]
+    },
+    {
+      "name": "商品",
+      "file": "商品.csv",
+      "primary_key": ["商品編號"]
+    },
+    {
+      "name": "訂單",
+      "file": "訂單.csv",
+      "primary_key": ["訂單編號"],
+      "foreign_keys": [
+        {"columns": ["顧客編號"], "table": "顧客", "references": ["顧客編號"]}
+      ]
+    },
+    {
+      "name": "訂單明細",
+      "file": "訂單明細.csv",
+      "primary_key": ["訂單編號", "商品編號"],
+      "types": {"數量": "INTEGER", "成交單價": "INTEGER"},
+      "foreign_keys": [
+        {"columns": ["訂單編號"], "table": "訂單", "references": ["訂單編號"]},
+        {"columns": ["商品編號"], "table": "商品", "references": ["商品編號"]}
+      ]
+    }
+  ]
+}

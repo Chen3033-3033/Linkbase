@@ -1,0 +1,48 @@
+{
+  "tables": [
+    {
+      "name": "語言",
+      "file": "languages.csv",
+      "primary_key": [
+        "語言代碼"
+      ]
+    },
+    {
+      "name": "功能",
+      "file": "topics.csv",
+      "primary_key": [
+        "功能代碼"
+      ]
+    },
+    {
+      "name": "案例",
+      "file": "cases.csv",
+      "primary_key": [
+        "案例編號"
+      ],
+      "types": {
+        "案例編號": "INTEGER"
+      },
+      "foreign_keys": [
+        {
+          "table": "語言",
+          "columns": [
+            "語言代碼"
+          ],
+          "references": [
+            "語言代碼"
+          ]
+        },
+        {
+          "table": "功能",
+          "columns": [
+            "功能代碼"
+          ],
+          "references": [
+            "功能代碼"
+          ]
+        }
+      ]
+    }
+  ]
+}

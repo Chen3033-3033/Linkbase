@@ -1,0 +1,62 @@
+name: Linkbase backend
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Run CSV demo without third-party packages
+        run: python -I -S -X utf8 database.py demo
+      - name: Validate the multilingual research dataset
+        run: python -I -S -X utf8 database.py validate research/config.json --json
+      - name: Install optional Excel support
+        run: python -m pip install openpyxl==3.1.5
+      - name: Test SQLite, HTTP and restart persistence
+        run: python -X utf8 -m unittest discover -v
+
+  package:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Linkbase-backend
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            .github/workflows/backend.yml
+            .gitignore
+            README.md
+            database.py
+            schema.sql
+            ingest.py
+            server.py
+            test_backend.py
+            test_database.py
+            test_keys.py
+            test_server.py
+            範例/設定.json
+            範例/查詢.sql
+            範例/顧客.csv
+            範例/商品.csv
+            範例/訂單.csv
+            範例/訂單明細.csv
