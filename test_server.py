@@ -54,6 +54,24 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.post("table", **detail, match={"商品編號": "' OR 1=1 --"})["total"], 0)
         self.post("table", 400, **detail, match={"未知欄位": "001"})
 
+    def test_projected_range_pages(self):
+        request = dict(db="demo", table="訂單明細", fields=["成交單價", "訂單編號"],
+                       filters=[dict(field="數量", op="gte", value=1),
+                                dict(field="數量", op="lt", value=3)],
+                       sort="數量", desc=True, search="o00", match={"商品編號": "P001"}, size=1)
+        self.assertEqual(self.post("table", **request),
+                         dict(columns=request["fields"], rows=[[80, "O001"]], total=2))
+        request["include_total"] = False
+        for page, rows, more in [(1, [[80, "O001"]], True), (2, [[75, "O002"]], False), (3, [], False)]:
+            self.assertEqual(self.post("table", **request, page=page),
+                             dict(columns=request["fields"], rows=rows, has_more=more))
+        for invalid in ([], ["商品編號"] * 2, ["不存在"], "商品編號", [None]):
+            self.post("table", 400, db="demo", table="商品", fields=invalid)
+        for invalid in [dict(field="數量", op="> 0 OR", value=1), dict(field="數量", op="gt", value=True),
+                        dict(field="不存在", op="lte", value=2)]:
+            self.post("table", 400, db="demo", table="訂單明細", filters=[invalid])
+        self.post("table", 400, db="demo", table="商品", include_total=0)
+
     def test_sql_read_only(self):
         result = self.post("query", db="demo", sql="""
             WITH 交易 AS (SELECT 訂單編號, 數量 * 成交單價 AS 小計 FROM 訂單明細)
@@ -132,6 +150,13 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.post("import", files=files, tables=tables, confirm=True), {"batch": 1})
         self.assertEqual(self.post("table", db="main", table="匯入批次")["total"], 1)
         schema = self.post("schema", db="main")
+        catalog = self.post("schema", db="main", counts=False)
+        self.assertTrue(all(t["count"] is None for t in catalog["tables"]))
+        student = next(t for t in catalog["tables"] if t["name"] == "學生")
+        self.assertTrue(student["columns"][0]["required"])
+        self.assertEqual(student["source"]["file"], "學生.csv")
+        self.assertEqual(student["source"]["batch"], 1)
+        self.assertEqual(student["source"]["rows"], 1)
         self.assertEqual(schema["groups"], [["學生", "班級"]])
         self.assertIn({"child": "學生", "parent": "班級", "columns": ["班級代碼"],
                        "references": ["代碼"]}, schema["links"])

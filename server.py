@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from time import monotonic
 
-from database import EXAMPLE, ROOT, SCHEMA, check_fields, import_batch, integrity_issue, quote, table_groups
+from database import EXAMPLE, ROOT, SCHEMA, check_fields, import_batch, integrity_issue, names, quote, table_groups
 from ingest import handle
 
 
@@ -26,7 +26,16 @@ HEALTH_SECONDS = 45
 
 
 def schema(db, payload):
-    check_fields(payload, ("db",))
+    check_fields(payload, ("db",), ("counts",))
+    counts = payload.get("counts", True)
+    if not isinstance(counts, bool):
+        raise ValueError("counts 須為布林值。")
+    imports = {
+        name: dict(batch=batch, imported_at=stamp, file=file, sheet=sheet, rows=rows)
+        for name, batch, stamp, file, sheet, rows in db.execute(
+            "SELECT 資料表名, 批次編號, 匯入時間UTC, 相對路徑, 工作表, 匯入筆數 FROM 匯入清單"
+        )
+    }
     groups = table_groups(db)
     data = {name for group in groups for name in group}
     tables = []
@@ -35,13 +44,15 @@ def schema(db, payload):
         WHERE type IN ('table', 'view') AND name NOT GLOB 'sqlite_*' ORDER BY name
     """):
         columns = [
-            dict(name=col, type=typ, pk=pk)
-            for col, typ, pk in db.execute("SELECT name, type, pk FROM pragma_table_info(?)", (name,))
+            dict(name=col, type=typ, pk=pk, required=bool(required or pk))
+            for col, typ, pk, required in db.execute(
+                'SELECT name, type, pk, "notnull" FROM pragma_table_info(?)', (name,)
+            )
         ]
-        count = db.execute(f"SELECT count(*) FROM {quote(name)}").fetchone()[0]
+        count = db.execute(f"SELECT count(*) FROM {quote(name)}").fetchone()[0] if counts else None
         if kind == "table":
             kind = "data" if name in data else "meta"
-        tables.append(dict(name=name, count=count, columns=columns, kind=kind))
+        tables.append(dict(name=name, count=count, columns=columns, kind=kind, source=imports.get(name)))
 
     return dict(tables=tables, links=foreign_links(db), groups=groups)
 
@@ -106,27 +117,35 @@ def cell(value):
     return value
 
 
-def results(cursor, *, total=None):
+def results(cursor, *, total=None, page_size=None):
     columns = [col[0] for col in cursor.description]
     rows = []
     used = len(encode(columns)) + 64  # JSON 物件鍵名與分隔符
     if used > MAX_RESULT:
         raise ValueError("欄位名稱超過 4 MiB，請縮短別名或減少查詢欄位。")
     for record in cursor:
+        if page_size is not None and len(rows) == page_size:
+            return dict(columns=columns, rows=rows, has_more=True)
         row = list(map(cell, record))
         used += len(encode(row)) + 1
         if len(rows) == MAX_ROWS or used > MAX_RESULT:
-            if total is not None:
+            if page_size is not None:
                 raise ValueError("本頁超過 4 MiB，請減少每頁筆數或用 SQL 選取部分欄位。")
             return dict(columns=columns, rows=rows, truncated=True)
         rows.append(row)
     if total is not None:
         return dict(columns=columns, rows=rows, total=total)
+    if page_size is not None:
+        return dict(columns=columns, rows=rows, has_more=False)
     return dict(columns=columns, rows=rows, truncated=False)
 
 
 def table(db, payload):
-    check_fields(payload, ("db", "table"), ("search", "sort", "desc", "page", "size", "match"))
+    check_fields(payload, ("db", "table"),
+                 ("search", "sort", "desc", "page", "size", "match", "fields", "filters", "include_total"))
+    include_total = payload.get("include_total", True)
+    if not isinstance(include_total, bool):
+        raise ValueError("include_total 須為布林值。")
     name = payload["table"]
     match = payload.get("match", {})
     search, sort, desc = payload.get("search", ""), payload.get("sort", ""), payload.get("desc", False)
@@ -141,6 +160,11 @@ def table(db, payload):
     """, (name,)).fetchone():
         raise ValueError("找不到指定的資料表或檢視表。")
     fields = dict(db.execute("SELECT name, pk FROM pragma_table_info(?)", (name,)))
+    projection = "*"
+    if "fields" in payload:
+        projection = names(payload["fields"])
+        if not set(payload["fields"]) <= fields.keys():
+            raise ValueError("找不到指定的輸出欄位。")
     if sort and sort not in fields:
         raise ValueError("找不到指定的排序欄位。")
     if not isinstance(match, dict) or not match.keys() <= fields.keys():
@@ -158,17 +182,33 @@ def table(db, payload):
             raise ValueError("關聯欄位只接受文字、數值或 NULL。")
         conditions.append(f"{quote(col)} IS ?")
         params.append(value)
+    filters = payload.get("filters", [])
+    if not isinstance(filters, list):
+        raise ValueError("filters 須為陣列。")
+    operators = {"gt": ">", "gte": ">=", "lt": "<", "lte": "<="}
+    for item in filters:
+        check_fields(item, ("field", "op", "value"))
+        col, op, value = item["field"], item["op"], item["value"]
+        if not isinstance(col, str) or col not in fields or not isinstance(op, str) or op not in operators:
+            raise ValueError("篩選欄位或比較方式無效。")
+        if type(value) not in (str, int, float):
+            raise ValueError("區間篩選只接受文字或數值。")
+        conditions.append(f"{quote(col)} {operators[op]} ?")
+        params.append(value)
     if conditions:
         source += " WHERE " + " AND ".join(conditions)
-    total = db.execute(f"SELECT count(*) {source}", params).fetchone()[0]
+    total = db.execute(f"SELECT count(*) {source}", params).fetchone()[0] if include_total else None
     # 相同排序值的列再依完整主鍵排序，避免跨頁重複或遺漏。
     order = [quote(sort) + (" DESC" if desc else "")] if sort else []
     order.extend(quote(col) for col in sorted(fields, key=fields.get) if fields[col] and col != sort)
     if order:
         source += " ORDER BY " + ", ".join(order)
-    offset = min((page - 1) * size, total)
-    cursor = db.execute(f"SELECT * {source} LIMIT ? OFFSET ?", (*params, size, offset))
-    return results(cursor, total=total)
+    offset = (page - 1) * size
+    if include_total:
+        offset = min(offset, total)
+    limit = size if include_total else size + 1
+    cursor = db.execute(f"SELECT {projection} {source} LIMIT ? OFFSET ?", (*params, limit, offset))
+    return results(cursor, total=total, page_size=size)
 
 
 def query(db, payload):

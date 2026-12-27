@@ -108,6 +108,31 @@ with urlopen(req, timeout=10) as response:
     print(json.load(response)["errors"])  # 第 2 筆主鍵重複
 ```
 
+## 後端查表與資料字典
+
+沿用上方的 Origin 與 JSON 標頭，POST 到 `/api/table`。例如查成交單價介於 75 至 120（不含 120）的訂單明細，依單價遞增，每頁一筆。
+
+```json
+{
+  "db": "demo", "table": "訂單明細",
+  "fields": ["訂單編號", "成交單價"],
+  "filters": [
+    {"field": "成交單價", "op": "gte", "value": 75},
+    {"field": "成交單價", "op": "lt", "value": 120}
+  ],
+  "sort": "成交單價", "page": 1, "size": 1, "include_total": false
+}
+```
+
+預期回應為 `{"columns":["訂單編號","成交單價"],"rows":[["O002",75]],"has_more":true}`。
+
+- 省略 `fields` 回傳全部欄位。指定時按清單順序輸出，不得重複。搜尋、比對與排序仍可用整張表的欄位。
+- `filters` 支援 `gt/gte/lt/lte`（大於、大於等於、小於、小於等於），與精確比對 `match`、全欄文字搜尋 `search` 取交集。比較採 SQLite 欄位型別規則，數量請匯入為 INTEGER 或 REAL，文字日期請統一為 YYYY-MM-DD。
+- `size` 為 1–200，預設 25。預設回傳精確 `total`。設 `include_total: false` 時多讀一筆判斷 `has_more`，為真時將 page 加一。每次請求有獨立快照。
+- POST `/api/schema` 傳 `{"db":"demo","counts":false}` 可略過逐表計數，這時 count 為 null。欄位的 required 表示必填。匯入表的 source 含批次、UTC 時間、相對檔名、工作表與當時筆數（batch、imported_at、file、sheet、rows），其他表與檢視表為 null。
+
+[12 個美國資料庫的 API 比較與 10 萬筆測試](research/README.md#美國-12-個公開資料庫的後端設計比較)
+
 ## 重跑測試
 
 ```sh
