@@ -6,6 +6,7 @@
 !/research/
 /research/*
 !/research/README.md
+!/research/us-models.sql
 !/research/config.json
 !/research/analysis.sql
 !/research/cases.csv

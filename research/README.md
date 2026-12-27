@@ -2,7 +2,38 @@
 
 收錄 **71 筆案例、63 種搜尋語言**。59 筆已開啟原文核對，涵蓋 51 種語言。另 12 筆只有搜尋摘要，保留作為查找線索，排除於比較統計與功能決策之外。[線上篩選](https://chen3033-3033.github.io/Linkbase/#research) · [逐筆搜尋詞、說明與來源](cases.csv)
 
-## 美國 12 個公開資料庫的後端設計比較
+## 美國 22 個公開資料庫的設計比較
+
+[可執行的 SQLite 模型](us-models.sql) 按下表順序編號，01–12 為原有案例，13–22 為新增案例。這 25 張表是依公開介面設計的最小範例，主鍵、索引與版本策略是本專案的選擇。公開文件與網頁請求無法證明營運者的內部結構。只在空白測試庫執行，不會在 Linkbase 初始化時自動載入。
+
+### 新增 10 個英文案例
+
+| 編號與官方來源 | 公開概念 | 範例表 | 建模取捨 |
+| --- | --- | --- | --- |
+| 13 [EPA AQS](https://aqs.epa.gov/aqsweb/documents/data_api.html) | 州、郡、站點與測量參數 | `aqs_sample` | 巢狀地區代碼依序組鍵，保留前導零。 |
+| 14 [NOAA Climate Data Online](https://www.ncei.noaa.gov/cdo-web/webservices/v2) | 資料集、測站與資料型別 | `cdo_availability` | 用三欄記錄哪些測項可用，缺測不可當作零。 |
+| 15 [Urban Institute Education Data Portal](https://educationdata.urban.org/documentation/index.html) | 教育層級、資料來源、學年 | `school_directory` | 校名會變，保存學校代碼與學年。 |
+| 16 [Library of Congress](https://www.loc.gov/apis/json-and-yaml/requests/endpoints/) | 館藏項目與數位資源連結 | `loc_resource` | 一本書可有多個資源，用子表保留各個連結。 |
+| 17 [Data.gov](https://resources.data.gov/catalog-api/) | 目錄紀錄、標題與發布者 | `data_gov_record` | 以識別碼串接，另存展示標題。 |
+| 18 [FDIC BankFind](https://banks.data.fdic.gov/bankfind-suite/bankfind/) | 機構、證書號碼與歷史查找 | `bank_snapshot` | 按日期保存名稱。依搜尋摘要，讀取器只取得頁名。 |
+| 19 [OpenAlex](https://help.openalex.org/data/works/) | 作品、署名和作者 | `authorship` | 用作品與署名順序定位，另建反向作者索引。 |
+| 20 [National Park Service](https://www.nps.gov/subjects/developer/get-started.htm) | 以 parkCode 篩選公園 | `park` | 保留公園代碼，名稱供顯示。 |
+| 21 [USGS Earthquake Scenarios](https://earthquake.usgs.gov/scenarios/feed/v1.0/geojson.php) | GeoJSON 事件識別碼、時間及更新時間 | `scenario_revision` | 以更新時間區分版本。這是模擬情境資料。 |
+| 22 [USDA FoodData Central](https://fdc.nal.usda.gov/data-documentation/) | 食品資料類型、定義、來源及更新頻率 | `food_data_type` | 將資料集說明與食品明細分開。 |
+
+### 2026-12-28 公開文件實測
+
+使用 reverse-api-engineer 0.19.0、Codex 和獨立 Chrome。此版沒有 batch 子命令，分成 USDA 比較表與其餘 21 個固定網址兩次產生讀取器。後者用英文請求逐頁讀取公開 HTML 標題或 JSON 頂層鍵，Chrome 另核對 Census。沒有登入、探測私有介面或下載整庫。可讀標題僅確認文件內容，模型另參照各列官方說明。
+
+| 結果 | 案例與證據 |
+| --- | --- |
+| 取得有意義的標題、表頭或鍵（15） | Census 的 Vintage、Dataset Name 等表頭，BEA、Treasury 的文件標題，USGS Water 的 id、links、title、description、keywords，NCBI PMC、openFDA，以及新增 13–17、19–22。USDA 讀到五類資料與三個比較項目。 |
+| 僅部分頁面（2） | ClinicalTrials.gov 只見搜尋提示，FDIC 只有頁名。 |
+| 讀取器未取得（5） | BLS、EIA、SEC、USAspending 回傳 HTTP 403，未繞過限制。FRED 逾時後重試仍失敗，另參考[版本日期文件](https://fred.stlouisfed.org/docs/api/fred/series_vintagedates.html)。 |
+
+NCBI PMC、ClinicalTrials.gov、openFDA 初次 TLS 驗證失敗，補入 Python 隨附的 CA 憑證再讀取成功，全程驗證憑證。以下保留前次研究的取樣範圍。
+
+### 原有 12 個案例
 
 下表依英文官方文件與範例整理公開資料模型。另讀取 Census 的 JSON。Treasury、USGS 和 ClinicalTrials.gov 的即時範例未能透過研究工具取得，其餘案例依文件分析。未探測私有端點，也無法由公開 API 推定內部實體表或索引。
 
@@ -20,6 +51,10 @@
 | [ClinicalTrials.gov](https://www.clinicaltrials.gov/data-api/about-api/api-migration) | 可只取 NCTId，再依 ID 讀單筆研究。 | 先取主鍵清單，再用 match 查明細。 |
 | [openFDA](https://open.fda.gov/apis/openfda-fields/) | 跨資料集有多種藥品識別碼，精確匹配也會有缺漏。 | 保留原識別碼及來源，避免僅依名稱自動合併。 |
 | [USAspending](https://api.usaspending.gov/docs/endpoints) | 按機關、會計年度及支出分類提供不同彙總端點。 | 通用後端沿用唯讀 SQL 做分組，避免把特定產業報表寫死。 |
+
+### 外鍵索引實測
+
+以第 13 例試驗同時查郡與測站。SQLite 3.49.1 記憶體庫執行全部範例，插入一郡、一站及 10,000 筆觀測，sample_id 是 0 到 9999 的十進位字串，其他代碼固定。在 4,096 位元組分頁下，只有 (state, county, site) 索引時共 164 頁，另加 (state, county) 時 204 頁。此例少用 160 KiB，實際大小依內容而異。兩種等值查詢的 EXPLAIN QUERY PLAN 均顯示 SEARCH 並使用 aqs_location。這項測試沒有測量延遲。
 
 ### 查詢成本實測
 

@@ -11,7 +11,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from time import monotonic
 
-from database import EXAMPLE, ROOT, SCHEMA, check_fields, import_batch, integrity_issue, names, quote, table_groups
+from database import (EXAMPLE, ROOT, SCHEMA, catalog, check_fields, foreign_links, import_batch,
+                      integrity_issue, names, quote, table_groups)
 from ingest import handle
 
 
@@ -30,46 +31,7 @@ def schema(db, payload):
     counts = payload.get("counts", True)
     if not isinstance(counts, bool):
         raise ValueError("counts 須為布林值。")
-    imports = {
-        name: dict(batch=batch, imported_at=stamp, file=file, sheet=sheet, rows=rows)
-        for name, batch, stamp, file, sheet, rows in db.execute(
-            "SELECT 資料表名, 批次編號, 匯入時間UTC, 相對路徑, 工作表, 匯入筆數 FROM 匯入清單"
-        )
-    }
-    groups = table_groups(db)
-    data = {name for group in groups for name in group}
-    tables = []
-    for name, kind in db.execute("""
-        SELECT name, type FROM sqlite_schema
-        WHERE type IN ('table', 'view') AND name NOT GLOB 'sqlite_*' ORDER BY name
-    """):
-        columns = [
-            dict(name=col, type=typ, pk=pk, required=bool(required or pk))
-            for col, typ, pk, required in db.execute(
-                'SELECT name, type, pk, "notnull" FROM pragma_table_info(?)', (name,)
-            )
-        ]
-        count = db.execute(f"SELECT count(*) FROM {quote(name)}").fetchone()[0] if counts else None
-        if kind == "table":
-            kind = "data" if name in data else "meta"
-        tables.append(dict(name=name, count=count, columns=columns, kind=kind, source=imports.get(name)))
-
-    return dict(tables=tables, links=foreign_links(db), groups=groups)
-
-
-def foreign_links(db):
-    links = {}
-    for child, number, col, parent, ref in db.execute("""
-        SELECT k.子表, k.外鍵編號, k.子表欄位, COALESCE(p.name, k.父表), k.父表欄位
-        FROM 外鍵關聯 AS k
-        LEFT JOIN sqlite_schema AS p ON p.type = 'table' AND p.name = k.父表 COLLATE NOCASE
-        ORDER BY k.子表, k.外鍵編號, k.欄位順序
-    """):
-        link = links.setdefault((child, number), dict(child=child, parent=parent, columns=[], references=[]))
-        link["columns"].append(col)
-        link["references"].append(ref)
-
-    return list(links.values())
+    return catalog(db, counts=counts)
 
 
 def health(db, payload):

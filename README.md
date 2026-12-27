@@ -45,6 +45,17 @@ python -X utf8 database.py --db trial.sqlite3 check
 
 正式匯入只新增資料表，可參照已登錄的父表。表名已存在、鍵值重複或外鍵找不到父表紀錄時會整批撤回。Python 直接呼叫 `database.import_batch(connection, config_path)` 時，請傳入已初始化且沒有進行中交易的 SQLite 連線和設定檔 Path。
 
+## 匯出結構目錄
+
+```sh
+python -X utf8 database.py --db trial.sqlite3 catalog
+python -X utf8 database.py --db trial.sqlite3 catalog --counts
+```
+
+唯讀輸出與 HTTP schema 共用的 JSON。tables 列出各表與檢視的欄位、型別、主鍵順序和來源，links 保留複合外鍵配對順序，groups 列出由外鍵相連的匯入表。預設 count 為 null，可避免逐表計數。加上 --counts 才查目前筆數，source.rows 始終是當初匯入筆數。分享前請檢查表名、相對路徑和工作表名。
+
+新匯入的表若同時有 (地區) 與 (地區, 站號) 兩組外鍵，會保留兩項約束，共用較長的索引。舊資料庫的索引維持原狀。見 [22 個美國公開資料庫的設計比較與索引實測](https://github.com/Chen3033-3033/Linkbase/blob/main/research/README.md) 和 [SQLite 範例](https://github.com/Chen3033-3033/Linkbase/blob/main/research/us-models.sql)。
+
 ## 換資料來源
 
 複製[設定範例](範例/設定.json)，讓父表排在子表前面。檔案相對於設定檔存放。欄名不同時可用 `rename` 對應，主鍵、外鍵和 `types` 一律使用對應後的欄名。

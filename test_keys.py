@@ -31,6 +31,27 @@ class KeyTests(unittest.TestCase):
                      {"table": "parent", "columns": ["pid"], "references": ["id"]}]}
         return parent, child
 
+    def test_nested_foreign_keys_share_a_lookup_index(self):
+        (self.root / "region.csv").write_text("area\n01\n", encoding="utf-8")
+        (self.root / "station.csv").write_text("area,code\n01,A\n", encoding="utf-8")
+        (self.root / "sample.csv").write_text("id,area,code\n1,01,A\n", encoding="utf-8")
+        self.import_tables(
+            {"name": "region", "file": "region.csv", "primary_key": ["area"]},
+            {"name": "station", "file": "station.csv", "primary_key": ["area", "code"]},
+            {"name": "sample", "file": "sample.csv", "primary_key": ["id"], "foreign_keys": [
+                {"table": "region", "columns": ["area"], "references": ["area"]},
+                {"table": "station", "columns": ["area", "code"], "references": ["area", "code"]},
+            ]},
+        )
+        indexes = self.db.execute("SELECT name FROM pragma_index_list('sample') WHERE origin='c'").fetchall()
+        self.assertEqual(len(indexes), 1)
+        for condition in ("area='01'", "area='01' AND code='A'"):
+            plan = self.db.execute("EXPLAIN QUERY PLAN SELECT id FROM sample WHERE " + condition).fetchone()
+            self.assertIn("SEARCH", plan[3])
+            self.assertIn(indexes[0][0], plan[3])
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO sample VALUES ('2','01','B')")
+
     def test_real_keys_cannot_round_distinct_identifiers_into_a_match(self):
         parent, child = self.pair(2**53, 2**53 + 1)
         parent["types"] = {"id": "REAL"}

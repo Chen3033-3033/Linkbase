@@ -36,6 +36,20 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result.stdout if success or "--json" in args else result.stderr
 
+    def test_catalog_separates_import_history_from_live_counts(self):
+        self.orders.write_text("訂單號,顧客編號,金額\nA,001,50\n", encoding="utf-8")
+        self.cli("import", self.config)
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("DELETE FROM 訂單")
+        for args, expected in [((), None), (("--counts",), 0)]:
+            result = json.loads(self.cli("catalog", *args))
+            orders = next(t for t in result["tables"] if t["name"] == "訂單")
+            self.assertEqual(orders["source"]["rows"], 1)
+            self.assertEqual(orders["count"], expected)
+            self.assertEqual(orders["columns"][0]["pk"], 1)
+            self.assertIn({"child": "訂單", "columns": ["顧客編號"],
+                           "parent": "顧客", "references": ["編號"]}, result["links"])
+
     def test_inspect_counts_whole_file_without_a_database(self):
         missing = self.db.with_name("未建立.sqlite3")
         self.orders.write_text('代碼;備註\n001;"甲;乙"\n002;\n003;"兩\n行"\n004;\n', encoding="utf-8-sig", newline="")

@@ -182,7 +182,7 @@ def create_table(db, spec, headers):
         keys.update(cols)
         constraints.append(f"FOREIGN KEY ({columns_sql}) REFERENCES {parent_sql} ({refs_sql})")
         if cols != primary[:len(cols)]:
-            indexes[columns_sql] = None
+            indexes[tuple(cols)] = columns_sql
     if not keys.issubset(headers):
         raise ValueError(f"{table} 缺少鍵值欄位 {keys.difference(headers)}")
     fields = []
@@ -194,7 +194,9 @@ def create_table(db, spec, headers):
         fields.append(f"{name} {types.get(col, 'TEXT')}{required}")
     # INTEGER 主鍵也要使用來源值，避免 SQLite 為空值自動配號。
     db.execute(f"CREATE TABLE {table} ({', '.join(fields + constraints)}) STRICT, WITHOUT ROWID")
-    return keys, indexes
+    # 較長索引可支援相同順序的前綴等值查詢，不重建短索引。
+    prefixes = {cols[:i] for cols in indexes for i in range(1, len(cols))}
+    return keys, [sql for cols, sql in indexes.items() if cols not in prefixes]
 
 
 REPORT_LIMIT = 100
@@ -356,6 +358,50 @@ def table_groups(db) -> list[list[str]]:
     return groups
 
 
+def catalog(db, *, counts=False):
+    """建立與 HTTP schema 共用的結構目錄，預設不掃描資料筆數。"""
+    imports = {
+        name: dict(batch=batch, imported_at=stamp, file=file, sheet=sheet, rows=rows)
+        for name, batch, stamp, file, sheet, rows in db.execute(
+            "SELECT 資料表名, 批次編號, 匯入時間UTC, 相對路徑, 工作表, 匯入筆數 FROM 匯入清單"
+        )
+    }
+    groups = table_groups(db)
+    data = {name for group in groups for name in group}
+    tables = []
+    for name, kind in db.execute("""
+        SELECT name, type FROM sqlite_schema
+        WHERE type IN ('table', 'view') AND name NOT GLOB 'sqlite_*' ORDER BY name
+    """):
+        columns = [
+            dict(name=col, type=typ, pk=pk, required=bool(required or pk))
+            for col, typ, pk, required in db.execute(
+                'SELECT name, type, pk, "notnull" FROM pragma_table_info(?)', (name,)
+            )
+        ]
+        count = db.execute(f"SELECT count(*) FROM {quote(name)}").fetchone()[0] if counts else None
+        if kind == "table":
+            kind = "data" if name in data else "meta"
+        tables.append(dict(name=name, count=count, columns=columns, kind=kind, source=imports.get(name)))
+
+    return dict(tables=tables, links=foreign_links(db), groups=groups)
+
+
+def foreign_links(db):
+    links = {}
+    for child, number, col, parent, ref in db.execute("""
+        SELECT k.子表, k.外鍵編號, k.子表欄位, COALESCE(p.name, k.父表), k.父表欄位
+        FROM 外鍵關聯 AS k
+        LEFT JOIN sqlite_schema AS p ON p.type = 'table' AND p.name = k.父表 COLLATE NOCASE
+        ORDER BY k.子表, k.外鍵編號, k.欄位順序
+    """):
+        link = links.setdefault((child, number), dict(child=child, parent=parent, columns=[], references=[]))
+        link["columns"].append(col)
+        link["references"].append(ref)
+
+    return list(links.values())
+
+
 def show_groups(groups):
     if not groups:
         print("尚無匯入表，無法驗證原始資料之間的關聯。")
@@ -418,6 +464,8 @@ def main():
     inspect.add_argument("file", type=Path)
     inspect.add_argument("--sheet", help="XLSX 工作表名稱")
     inspect.add_argument("--delimiter", help="指定分隔字元。CSV 推測失敗時預設逗號，TSV 預設 Tab")
+    directory = commands.add_parser("catalog", help="以 JSON 匯出表、欄位、來源和關聯")
+    directory.add_argument("--counts", action="store_true", help="另計算各表與檢視的目前筆數")
     commands.add_parser("init", help="建立全新資料庫")
     commands.add_parser("check", help="檢查正式庫並列出關聯")
     commands.add_parser("backup", help="驗證快照並存成新檔，保留既有檔案").add_argument("destination", type=Path)
@@ -457,6 +505,10 @@ def main():
     with closing(sqlite3.connect(target, uri=True)) as db:
         if temporary or args.command == "init":
             db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        if args.command == "catalog":
+            db.execute("BEGIN")
+            print(json.dumps(catalog(db, counts=args.counts), ensure_ascii=False, indent=2))
+            return
         if args.command == "backup":
             backup(db, args.destination)
             return
