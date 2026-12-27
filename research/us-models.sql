@@ -1,4 +1,4 @@
--- Linkbase design exercises. Run in a fresh SQLite database, never in the live catalog.
+-- Linkbase model definitions. Use the models command for registration in a live catalog.
 -- Each numbered example is independent. Keys describe the chosen subset only.
 PRAGMA foreign_keys = ON;
 BEGIN;
@@ -82,13 +82,13 @@ CREATE TABLE aqs_county (
 ) STRICT, WITHOUT ROWID;
 CREATE TABLE aqs_site (
     state TEXT, county TEXT, site TEXT, PRIMARY KEY (state, county, site),
-    FOREIGN KEY (state, county) REFERENCES aqs_county
+    FOREIGN KEY (state, county) REFERENCES aqs_county (state, county)
 ) STRICT, WITHOUT ROWID;
 CREATE TABLE aqs_sample (
     sample_id TEXT PRIMARY KEY, state TEXT NOT NULL, county TEXT NOT NULL,
     site TEXT NOT NULL, parameter TEXT NOT NULL, measured_at TEXT NOT NULL, value REAL,
-    FOREIGN KEY (state, county) REFERENCES aqs_county,
-    FOREIGN KEY (state, county, site) REFERENCES aqs_site
+    FOREIGN KEY (state, county) REFERENCES aqs_county (state, county),
+    FOREIGN KEY (state, county, site) REFERENCES aqs_site (state, county, site)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX aqs_location ON aqs_sample (state, county, site);
 
@@ -106,7 +106,7 @@ CREATE TABLE school_directory (
 -- 16 Library of Congress. Distinguish catalog items from digital resources.
 CREATE TABLE loc_item (item_id TEXT PRIMARY KEY, title TEXT) STRICT, WITHOUT ROWID;
 CREATE TABLE loc_resource (
-    item_id TEXT REFERENCES loc_item, resource_url TEXT, PRIMARY KEY (item_id, resource_url)
+    item_id TEXT REFERENCES loc_item (item_id), resource_url TEXT, PRIMARY KEY (item_id, resource_url)
 ) STRICT, WITHOUT ROWID;
 
 -- 17 Data.gov. Keep a stable catalog ID when a title changes.

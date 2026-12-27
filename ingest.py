@@ -10,6 +10,7 @@ from graphlib import CycleError, TopologicalSorter
 from itertools import islice
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
+from time import monotonic
 
 import database
 
@@ -137,7 +138,15 @@ def ordered_tables(tables, paths, existing):
 
 def handle(action, payload, target):
     mode = "ro"
-    if action == "preview":
+    if action == "infer":
+        database.check_fields(payload, ("files",))
+        target = None
+    elif action == "merge":
+        database.check_fields(payload, ("files", "table", "confirm"), ("sheet", "delimiter"))
+        if target is None or payload["confirm"] is not True:
+            raise ValueError("請指定正式資料庫並確認更新")
+        mode = "rw"
+    elif action == "preview":
         database.check_fields(payload, ("files",))
     elif action == "validate":
         database.check_fields(payload, ("files", "tables"))
@@ -156,6 +165,14 @@ def handle(action, payload, target):
         connection = closing(sqlite3.connect(f"{target.as_uri()}?mode={mode}", uri=True)) if target else nullcontext()
         with connection as db, TemporaryDirectory() as tmp:
             paths = save_files(payload["files"], Path(tmp))
+            if action == "infer":
+                from explore import infer
+                return infer(list(paths.values()), deadline=monotonic() + 30)
+            if action == "merge":
+                if len(paths) != 1:
+                    raise ValueError("每次更新一個檔案")
+                return database.merge(db, payload["table"], next(iter(paths.values())),
+                                      payload.get("sheet"), payload.get("delimiter"))
             existing = imported_tables(db) if db else {}
             if action == "preview":
                 sheets = [sheet for path in paths.values() for sheet in preview_file(path)]

@@ -41,6 +41,27 @@ class ServerTests(unittest.TestCase):
                 self.assertTrue(result["error"])
             return result
 
+    def test_infer_merge_ask_er_and_live_search(self):
+        def upload(name, text):
+            return {"name": name, "data": base64.b64encode(text.encode()).decode()}
+
+        files = [upload("顧客.csv", "顧客編號,姓名\n001,小禾\n002,小安\n"),
+                 upload("訂單.csv", "訂單編號,顧客編號\nA,001\nB,001\n")]
+        plan = self.post("infer", files=files)
+        self.post("import", files=files, **plan, confirm=True)
+        self.assertIn("||--o{", self.post("er", db="main")["mermaid"])
+        with closing(sqlite3.connect(server.FILES["main"])) as db:
+            server.explore.index_text(db, "顧客")
+        delta = dict(table="顧客", files=[upload("change.csv", "顧客編號,姓名\n001,陳小禾\n003,張小芳\n")])
+        self.post("merge", 400, **delta, confirm=False)
+        self.assertEqual(self.post("merge", **delta, confirm=True)["changed"], 2)
+        self.assertEqual(self.post("search", db="main", table="顧客", term="陳小禾")["rows"], [["001", "陳小禾"]])
+        self.assertEqual(self.post("ask", db="main", question="顧客有幾筆？")["rows"], [[3]])
+        self.assertEqual(self.post("ask", db="demo", question="加總 訂單明細的數量")["rows"], [[9]])
+        self.assertEqual(self.post("ask", db="main", question="列出 顧客 姓名包含小禾")["rows"], [["001", "陳小禾"]])
+        self.assertEqual(self.post("ask", db="main", question="列出 顧客 姓名等於' OR 1=1 --")["rows"], [])
+        self.post("ask", 400, db="main", question="刪除 顧客")
+
     def test_related_rows_with_search_and_pagination(self):
         detail = {"db": "demo", "table": "訂單明細"}
         page = self.post("table", **detail, match={"商品編號": "P002"}, search="o00",

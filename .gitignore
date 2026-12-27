@@ -13,6 +13,8 @@
 !/research/languages.csv
 !/research/topics.csv
 !/database.py
+!/explore.py
+!/test_features.py
 !/schema.sql
 !/ingest.py
 !/server.py

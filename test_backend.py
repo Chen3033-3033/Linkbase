@@ -36,7 +36,7 @@ class BackendTests(unittest.TestCase):
     def test_api_only_import_survives_restart_on_selected_database(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         # 隔離程式目錄。即使 --db 失效，子程序也無法誤寫專案旁的正式庫。
-        for name in ("server.py", "database.py", "ingest.py", "schema.sql"):
+        for name in ("server.py", "database.py", "explore.py", "ingest.py", "schema.sql"):
             shutil.copyfile(Path(__file__).with_name(name), root / name)
         target = root / "地端 測試.sqlite3"
         with closing(sqlite3.connect(target)) as db:

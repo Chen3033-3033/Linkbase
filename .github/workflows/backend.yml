@@ -47,6 +47,9 @@ jobs:
             .gitignore
             README.md
             database.py
+            explore.py
+            test_features.py
+            research/us-models.sql
             schema.sql
             ingest.py
             server.py

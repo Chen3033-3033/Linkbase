@@ -1,10 +1,43 @@
 # Linkbase · 地端 SQLite 後端
 
-用 JSON 指定主外鍵，把 CSV、TSV 或 Excel 匯入 SQLite。可直接呼叫 Python、命令列或本機 HTTP API。程式不需要網頁、雲端帳號或 AI 金鑰，也沒有載入 AI 模型。
+從 CSV、TSV 或 Excel 推斷候選鍵，核對 JSON 後匯入 SQLite。也可使用 25 張內建表，按主鍵增量更新。可直接呼叫 Python、命令列或本機 HTTP API。程式不需要網頁、雲端帳號或 AI 金鑰，也沒有載入 AI 模型。
 
 先看 [建表與匯入](database.py)、[資料庫結構](schema.sql)、[HTTP 端點](server.py)、[上傳處理](ingest.py) 和 [關閉再重啟的整合測試](test_backend.py)。
 
 [下載原始碼 ZIP](https://github.com/Chen3033-3033/Linkbase/archive/refs/heads/main.zip) · [測試及後端套件](https://github.com/Chen3033-3033/Linkbase/actions/workflows/backend.yml) · [跨國功能研究與第二套資料](https://github.com/Chen3033-3033/Linkbase/tree/main/research) · [唯讀展示](https://chen3033-3033.github.io/Linkbase/)
+
+## 啟用 25 張內建表
+
+用 Python 3.12 在專案根目錄執行。以下兩種方式擇一。
+
+```sh
+python -X utf8 database.py --db new.sqlite3 init --models
+```
+
+若已經有 Linkbase 資料庫，先保存快照，再安裝模型。
+
+```sh
+python -X utf8 database.py --db existing.sqlite3 snapshot
+python -X utf8 database.py --db existing.sqlite3 models
+python -X utf8 database.py --db existing.sqlite3 check
+```
+
+[22 組模型](research/us-models.sql) 包含 25 張空表、4 組外鍵及查詢索引。安裝時會登錄至匯入清單，來源為 SQL 檔，工作表欄標示模型表名。表名或索引衝突會撤回整組模型。一般 `init` 仍建立空白庫。應用程式不會自動連到外站或下載其資料。
+
+以內建 park 表為例，將下面兩行存成 UTF-8 的 parks.csv。
+
+```csv
+park_code,name
+demo,示範國家公園
+```
+
+```sh
+python -X utf8 database.py --db new.sqlite3 merge park parks.csv
+python -X utf8 database.py --db new.sqlite3 index-text park
+python -X utf8 database.py --db new.sqlite3 search park 國家公園
+python -X utf8 database.py --db new.sqlite3 ask "列出 park name包含公園"
+python -X utf8 database.py --db new.sqlite3 er
+```
 
 ## 沒有資料也能試
 
@@ -31,6 +64,17 @@ python -X utf8 database.py validate 範例/設定.json --json
 - `record` 從標題後第一筆算 1，引號內換行仍算一筆。能定位到單欄時提供對應後的 `column`，否則為 null。父表錯列會影響後續外鍵判斷，請先修父表再重跑。
 - 無法讀檔、標題或設定錯誤、CSV 語法損壞等整批問題會直接停止，將原因寫到標準錯誤。這種情況沒有逐筆報告。
 
+## 自動找出主鍵和關聯
+
+```sh
+python -X utf8 database.py infer 範例/訂單明細.csv 範例/訂單.csv 範例/顧客.csv 範例/商品.csv -o 範例/建議.json
+python -X utf8 database.py validate 範例/建議.json --json
+```
+
+`infer` 讀取同一目錄內的 CSV、TSV 或 XLSX 各工作表，先找非空且全檔唯一的識別碼，再嘗試兩個識別欄的組合。缺少識別欄時會嘗試其他唯一單欄。用同名欄或 users.id 與 orders.user_id 等命名方式配對，核對所有子鍵皆能找到父鍵，略過有多個相符父表的候選。輸出依父表先後排序，已有檔案不會被覆蓋。
+
+這是本批資料的候選關係。姓名恰好唯一、樣本太少、缺值或異名欄位都可能影響推斷。請檢查設定，必要時修改主外鍵和 types。預設欄位為 TEXT，可保留前導零。要加總的欄位請設為 INTEGER 或 REAL。
+
 ## 寫入地端再查回
 
 下列指令分別啟動獨立程序。第一次執行時選擇新的檔名，之後可直接用同檔查詢。
@@ -44,6 +88,37 @@ python -X utf8 database.py --db trial.sqlite3 check
 ```
 
 正式匯入只新增資料表，可參照已登錄的父表。表名已存在、鍵值重複或外鍵找不到父表紀錄時會整批撤回。Python 直接呼叫 `database.import_batch(connection, config_path)` 時，請傳入已初始化且沒有進行中交易的 SQLite 連線和設定檔 Path。
+
+## 增量更新與版本還原
+
+`merge 表名 檔案` 一次更新一張已登錄表，Excel 加 `--sheet 工作表名`。標題須包含資料表的全部欄位，順序可不同。主鍵已存在時只改動不同的紀錄，新鍵會新增，檔案中未出現的舊列保留。空欄位會寫入 NULL。批內重複鍵、外鍵錯誤或型別錯誤會整批撤回。更新多表時先處理父表。
+
+```sh
+python -X utf8 database.py --db trial.sqlite3 merge 商品 範例/商品.csv
+python -X utf8 database.py --db trial.sqlite3 history
+python -X utf8 database.py --db trial.sqlite3 changes 版本檔名 商品
+python -X utf8 database.py --db trial.sqlite3 restore 版本檔名 restored.sqlite3
+```
+
+用 history 列出的實際檔名替換「版本檔名」。merge 回傳 received、changed 和 snapshot。每次寫入前會在資料庫旁的 `.history` 目錄保留完整快照，重送相同資料或後續寫入失敗也可能留下快照。快照包含本機資料，請留意磁碟用量並自行管理保留期限。一般 import 不自動建立歷史檔，可先用 snapshot。changes 依完整主鍵比較新增、刪除和修改筆數，要求兩版欄位結構一致。restore 驗證後另存新檔，絕不覆蓋正式庫。確認後以 `--db restored.sqlite3` 開啟該版本。
+
+## 查詢與效能工具
+
+以下以已匯入範例設定的 trial.sqlite3 示範。
+
+```sh
+python -X utf8 database.py --db trial.sqlite3 ask "顧客有幾筆？"
+python -X utf8 database.py --db trial.sqlite3 ask "加總 訂單明細的數量 成交單價大於50"
+python -X utf8 database.py --db trial.sqlite3 advise "SELECT 顧客編號 FROM 顧客 WHERE 顧客姓名='小禾'"
+python -X utf8 database.py --db trial.sqlite3 index-text 商品
+python -X utf8 database.py --db trial.sqlite3 search 商品 筆記本
+python -X utf8 database.py --db trial.sqlite3 er
+```
+
+- ask 是離線中文句型解析器。支援「列出 表名」「查詢 表名的欄名」「統計 表名」「表名有幾筆」「加總 表名的欄名」，可用空格接一個「欄名等於值、大於、小於、包含」條件。欄名與表名須符合目錄，限不含空格的名稱。輸出唯讀 SQL、參數及最多 100 筆結果。
+- advise 對指定 SELECT 做 EXPLAIN QUERY PLAN，在暫存副本逐一嘗試單欄索引，列出改用索引查找或減少暫存排序的計畫。會佔用額外磁碟空間。只提供建議，實際延遲需另測。
+- index-text 每表建立一次，需 SQLite 支援 FTS5 trigram。新增、更新及刪除會由觸發器同步。search 將詞當作字面片語，三字以上用全文索引，較短詞逐列搜尋，最多 100 筆。
+- er 依已登錄表與外鍵產生 Mermaid erDiagram 原始碼，標示主鍵、外鍵及複合欄位。可貼到支援 Mermaid 的 Markdown 程式碼區塊顯示。
 
 ## 匯出結構目錄
 
@@ -93,13 +168,17 @@ $result.rows[0][0]  # 預期 3 筆訂單
 
 查詢端點僅接受唯讀 SELECT 或 WITH。將 `db` 設成 `main` 可讀取指定的地端檔。這是本機單人服務，請勿直接對外開放。
 
-即使沒指定資料庫，也能使用下列兩個端點。每個檔案需傳檔名 `name` 與 Base64 內容 `data`，整個 JSON 請求上限為 32 MiB。上傳暫存於本機，完成後清理。
+預覽、推斷與試匯可不指定資料庫。每個檔案需傳檔名 `name` 與 Base64 內容 `data`，整個 JSON 請求上限為 32 MiB。上傳暫存於本機，完成後清理。
 
 | POST 路徑 | JSON 欄位 | 結果 |
 | --- | --- | --- |
 | `/api/preview` | `files` | 各檔或工作表前三筆，及可用的既有表 |
+| `/api/infer` | `files` | 推斷本批資料的 tables，核對後傳給 validate 或 import |
 | `/api/validate` | `files`、`tables` | 與 CLI 同格式的獨立試匯報告。HTTP 200 後仍需檢查 `ok`，結構錯誤回 400 |
 | `/api/import` | `files`、`tables`、`confirm: true` | 需先指定 `--db`，成功後傳回批次編號 |
+| `/api/merge` | `files`、`table`、`confirm: true`，可選 sheet、delimiter | 一個檔案，需指定正式庫。回傳 received、changed、snapshot |
+
+另有三個唯讀 POST 端點，均傳入 db。使用 `/api/ask` 加 question 取得 sql、params、columns、rows，`/api/search` 加 table 和 term 取得搜尋結果，`/api/er` 回傳 mermaid 文字。安裝模型、建立全文索引、還原及索引分析由本機 CLI 執行。
 
 下面的 Python 範例只做試匯。正式匯入請參考[實際請求與重啟驗證](test_backend.py)。
 

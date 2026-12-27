@@ -14,6 +14,7 @@ from time import monotonic
 from database import (EXAMPLE, ROOT, SCHEMA, catalog, check_fields, foreign_links, import_batch,
                       integrity_issue, names, quote, table_groups)
 from ingest import handle
+import explore
 
 
 FILES = {"main": ROOT / "資料庫.sqlite3", "study": ROOT / "研究" / "跨國案例.sqlite3"}
@@ -199,8 +200,25 @@ def query(db, payload):
     return results(db.execute(sql))
 
 
-READERS = {"schema": schema, "table": table, "query": query, "health": health}
-UPLOADS = {"preview", "validate", "import"}
+def ask(db, payload):
+    check_fields(payload, ("db", "question"))
+    sql, params = explore.question_sql(db, payload["question"])
+    return dict(sql=sql, params=params, **results(db.execute(sql, params)))
+
+
+def er(db, payload):
+    check_fields(payload, ("db",))
+    return {"mermaid": explore.diagram(db)}
+
+
+def search(db, payload):
+    check_fields(payload, ("db", "table", "term"))
+    return results(explore.search(db, payload["table"], payload["term"]))
+
+
+READERS = {"schema": schema, "table": table, "query": query, "health": health,
+           "ask": ask, "er": er, "search": search}
+UPLOADS = {"preview", "validate", "import", "infer", "merge"}
 
 
 def dispatch(action, payload):
@@ -221,6 +239,10 @@ def dispatch(action, payload):
             import_batch(db, EXAMPLE / "設定.json")
         db.execute("PRAGMA query_only = ON")
         db.execute("BEGIN")  # 本次讀取的筆數、資料和結構使用相同快照。
+        if action in ("ask", "search", "er"):
+            deadline = monotonic() + QUERY_SECONDS
+            db.set_progress_handler(lambda: monotonic() >= deadline, 1000)
+            db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_RESULT)
         return READERS[action](db, payload)
 
 
@@ -258,7 +280,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.api_only:
             if path != "/":
                 return self.error(404, "找不到此端點。")
-            actions = [*READERS, *sorted(UPLOADS if "main" in FILES else UPLOADS - {"import"})]
+            actions = [*READERS, *sorted(UPLOADS if "main" in FILES else UPLOADS - {"import", "merge"})]
             return self.send_body(200, encode({"databases": [*FILES, "demo"],
                                                "post": ["/api/" + action for action in actions]}))
         name = "index.html" if path == "/" else path.removeprefix("/")
@@ -303,6 +325,8 @@ class Handler(BaseHTTPRequestHandler):
         except sqlite3.Error as exc:
             code = getattr(exc, "sqlite_errorcode", None)
             if code == sqlite3.SQLITE_INTERRUPT:
+                if action == "infer":
+                    return self.error(408, "鍵值分析超過 30 秒，請使用命令列 infer。")
                 if action == "health":
                     return self.error(408, f"檢查超過 {HEALTH_SECONDS} 秒，可用 db.cmd check 執行完整性檢查。")
                 return self.error(408, f"查詢超過 {QUERY_SECONDS} 秒，請縮小範圍。")
