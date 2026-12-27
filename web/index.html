@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linkbase · 關聯資料庫</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232563eb'/%3E%3Cpath d='m5 11 11-6 11 6-11 6zM5 17l11 6 11-6v3l-11 6-11-6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/import.css">
+<link rel="stylesheet" href="/graph.css">
+<link rel="stylesheet" href="/desk.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<div class="workspace">
+<aside id="sidebar">
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true" width="34" height="34"><rect width="36" height="36" rx="10" fill="#2563eb"/><path d="m6 12 12-6 12 6-12 6z" fill="white"/><path d="m7 18 11 5.6L29 18M7 24l11 5.5L29 24" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>Linkbase<button id="closeMenu" class="tool small-screen" aria-label="關閉選單" data-icon="x"></button></div>
+  <label class="dbpick"><span data-icon="db"></span><select aria-label="切換資料庫" id="db"><option value="main">我的資料庫</option><option value="study">跨國研究庫</option><option value="demo">訂單範例庫</option></select><span data-icon="down"></span></label>
+  <nav aria-label="功能">
+    <button data-tab="desk" data-icon="db">資料工作台</button>
+    <button data-tab="browse" data-icon="grid">資料瀏覽</button>
+    <button data-tab="graph" data-icon="graph">關聯圖</button>
+    <button data-tab="tools" data-icon="search">查詢與更新</button>
+    <button data-tab="sql" data-icon="code">SQL 查詢</button>
+    <button data-tab="health" data-icon="shield">資料檢查</button>
+  </nav>
+  <div class="sideline"></div>
+  <div id="tables"></div>
+  <footer class="sidefoot"><span class="dot"></span><span id="connection">連線中</span><span>SQLite</span></footer>
+</aside>
+<button class="backdrop" aria-label="收合導覽"></button>
+<div id="right">
+<header class="topline">
+ <button class="tool small-screen" id="openMenu" data-icon="bars" aria-label="導覽選單" aria-controls="sidebar"></button>
+ <div class="crumb"><span data-icon="db"></span><span id="crumbDB"></span><span data-icon="right"></span><strong id="crumbPage"></strong></div>
+ <button class="tool" id="refresh" aria-label="重新整理" title="重新整理" data-icon="refresh"></button>
+ <button class="action main" id="upload" data-icon="upload">匯入資料</button>
+</header>
+<main id="main" tabindex="-1"></main>
+</div>
+</div>
+<dialog id="detail" aria-labelledby="detail-title"></dialog>
+<div role="status" id="notice" hidden></div>
+</body>
+</html>

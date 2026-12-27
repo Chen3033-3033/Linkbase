@@ -62,6 +62,20 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.post("ask", db="main", question="列出 顧客 姓名等於' OR 1=1 --")["rows"], [])
         self.post("ask", 400, db="main", question="刪除 顧客")
 
+    def test_desktop_actions_enforce_target_confirmation_and_history_scope(self):
+        self.post("models", 400, db="main", confirm=False)
+        self.post("snapshot", 400, db="demo", confirm=True)
+        self.post("index-text", 400, db="main", confirm=False, table="park")
+        self.post("restore", 400, db="main", confirm=True, version="../資料庫.sqlite3")
+        self.post("advise", 400, db="main", sql="DELETE FROM park")
+        self.assertEqual(self.post("history", db="main")["versions"], [])
+        self.assertEqual(len(self.post("models", db="main", confirm=True)["installed"]), 25)
+        version = self.post("snapshot", db="main", confirm=True)["version"]
+        self.assertEqual(self.post("history", db="main")["versions"], [version])
+        self.post("restore", 400, db="main", confirm=True, version=version, destination="bad.sqlite3")
+        restored = self.post("restore", db="main", confirm=True, version=version)
+        self.assertTrue(server.FILES["main"].with_name(restored["file"]).is_file())
+
     def test_related_rows_with_search_and_pagination(self):
         detail = {"db": "demo", "table": "訂單明細"}
         page = self.post("table", **detail, match={"商品編號": "P002"}, search="o00",

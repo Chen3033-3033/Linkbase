@@ -155,14 +155,22 @@ def question_sql(db, question):
     return sql + " LIMIT 100", params
 
 
-def advise(db, sql):
+def advise(db, sql, *, deadline=None):
     """Try individual column indexes on a disposable copy of a real SELECT."""
     if db.in_transaction:
         raise ValueError("索引分析前請結束寫入交易")
     if not isinstance(sql, str) or not re.match(r"(?is)^\s*SELECT\b", sql):
         raise ValueError("索引分析只接受單一 SELECT")
     with closing(sqlite3.connect("")) as trial:
-        db.backup(trial)
+        def progress(status, remaining, total):
+            if status in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise ValueError("資料庫忙碌，請稍後再試")
+            if deadline is not None and monotonic() >= deadline:
+                raise ValueError("分析逾時，請改用命令列 advise")
+
+        db.backup(trial, pages=512, progress=progress)
+        if deadline is not None:
+            trial.set_progress_handler(lambda: monotonic() >= deadline, 1000)
         registered = {name for name, in trial.execute("SELECT 資料表名 FROM 資料表來源")}
         reads = set()
 

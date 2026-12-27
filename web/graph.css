@@ -1,0 +1,174 @@
+.er-panel {
+  --er-line: var(--line);
+  --er-blue: var(--blue);
+  --er-teal: #0e7490;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--er-line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.er-panel * { box-sizing: border-box; }
+.er-panel button {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: none;
+}
+.er-panel button:focus-visible { outline: 2px solid var(--er-blue); outline-offset: 2px; }
+.er-icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.er-tools, .er-caption, .er-legend, .er-tabs, .er-controls, .er-panel .er-tool {
+  display: flex;
+  align-items: center;
+}
+.er-tools, .er-legend {
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  gap: 10px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.er-tools { border-bottom: 1px solid var(--er-line); }
+.er-caption { gap: inherit; flex-wrap: wrap; }
+.er-tabs { font-weight: 600; color: #334155; gap: 3px; }
+.er-panel .er-tab { padding: 6px 11px; }
+.er-panel .er-tab[aria-pressed="true"] { background: var(--light); color: var(--action-hover); }
+.er-pan { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--action-hover); font-size: 12px; }
+.er-controls { margin-left: auto; gap: 2px; }
+.er-panel .er-tool { justify-content: center; width: 32px; height: 32px; }
+.er-panel .er-reset { width: 51px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.er-panel .er-tool:last-child { margin-left: 7px; border: 1px solid var(--er-line); }
+.er-panel .er-tool:disabled { color: #94a3b8; cursor: default; }
+.er-panel .er-tool:enabled:active { color: var(--action-hover); background: var(--light); }
+@media (prefers-reduced-motion: no-preference) {
+  .er-panel .er-tools button:not(:focus-visible) {
+    transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .er-panel .er-tools button:enabled:active:not(:focus-visible) {
+    transform: scale(0.97);
+    transition-duration: 160ms;
+  }
+}
+.er-viewport {
+  position: relative;
+  display: flex;
+  overflow: auto;
+  height: clamp(424px, var(--er-needed), 67vh);
+  background-color: var(--tint);
+  background-image: radial-gradient(#dce4ef 1.05px, transparent 1.05px);
+  background-size: 18px 18px;
+  background-attachment: local;
+}
+.er-viewport:focus-visible { outline: 2px solid var(--er-blue); outline-offset: -2px; }
+.er-canvas { margin: auto; position: relative; flex: none; overflow: hidden; }
+.er-stage { position: absolute; inset: 0 auto auto 0; transform-origin: top left; }
+.er-lines { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.er-lines path { fill: none; stroke: #789bdc; stroke-width: 2; stroke-linejoin: round; pointer-events: stroke; }
+.er-tracing .er-lines g:not(.er-linked) { opacity: .32; }
+.er-lines .er-linked path { stroke: var(--er-blue); stroke-width: 3; }
+.er-lines .er-linked text { fill: var(--action-hover); }
+.er-lines circle { stroke: var(--paper); stroke-width: 1.25; }
+.er-lines .er-origin { fill: var(--er-blue); }
+.er-lines .er-target { fill: #0891b2; }
+.er-lines text {
+  text-anchor: middle;
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--muted);
+  stroke: var(--tint);
+  stroke-width: 4;
+  paint-order: stroke;
+}
+.er-panel .er-card {
+  display: block;
+  position: absolute;
+  width: max-content;
+  min-width: 232px;
+  max-width: 340px;
+  padding-bottom: 6px;
+  background: var(--paper);
+  text-align: left;
+  border: 1px solid #cfdae8;
+  border-radius: var(--radius);
+  box-shadow: 0 3px 9px #0f172a0a, 0 1px 2px #0f172a08;
+}
+.er-panel .er-card.er-linked, .er-panel .er-card:focus-visible {
+  border-color: #6091ed;
+  box-shadow: 0 3px 14px #2563eb20;
+}
+.er-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 47px;
+  padding: 9px 13px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid var(--er-line);
+  border-radius: 7px 7px 0 0;
+  background: #f1f6ff;
+}
+.er-head .er-icon { color: var(--er-blue); width: 18px; height: 18px; }
+.er-head .er-icon:last-child { height: 15px; width: 15px; color: #64748b; }
+.er-head strong { font-size: 15px; font-weight: 650; }
+.er-name { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.er-count { margin-left: auto; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.er-field {
+  min-height: 35px;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 6px 13px;
+  gap: 7px;
+  font-size: 13px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .er-panel .er-tab:hover:not([aria-pressed="true"]), .er-panel .er-tool:hover:enabled:not(:active),
+  .er-field:hover { background: var(--tint); }
+  .er-panel .er-card:hover { border-color: var(--er-blue); }
+  .er-stage:not(:focus-within) .er-lines g {
+    transition: opacity 100ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+.er-field.er-linked { background: var(--light); color: var(--action-hover); }
+.er-keys { display: flex; gap: 3px; }
+.er-pk, .er-fk {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font: 700 10.5px/16px ui-monospace, Consolas, monospace;
+}
+.er-pk { color: var(--action-hover); background: #e5efff; }
+.er-fk { color: var(--er-teal); background: #cffafe; }
+.er-type { color: var(--muted); font: 12px/1.5 ui-monospace, Consolas, monospace; }
+.er-legend { border-top: 1px solid var(--er-line); gap: 7px; font-size: 12px; }
+.er-legend .er-fk, .er-edge { margin-left: 11px; }
+.er-edge { color: #3864aa; font-weight: 600; }
+.er-hint { margin-left: auto; }
+@media (max-width: 680px), (pointer: coarse) {
+  .er-panel .er-tool { min-width: var(--touch-size); min-height: var(--touch-size); }
+  .er-panel .er-tab { min-height: var(--touch-size); }
+  .er-tools, .er-legend { gap: 6px 10px; padding: 8px; }
+}
+@media (max-width: 560px) {
+  .er-caption { flex-basis: 100%; justify-content: space-between; }
+}

@@ -1,10 +1,25 @@
-# Linkbase · 地端 SQLite 後端
+# Linkbase · 本機 SQLite 資料工作台
 
 從 CSV、TSV 或 Excel 推斷候選鍵，核對 JSON 後匯入 SQLite。也可使用 25 張內建表，按主鍵增量更新。可直接呼叫 Python、命令列或本機 HTTP API。程式不需要網頁、雲端帳號或 AI 金鑰，也沒有載入 AI 模型。
 
 先看 [建表與匯入](database.py)、[資料庫結構](schema.sql)、[HTTP 端點](server.py)、[上傳處理](ingest.py) 和 [關閉再重啟的整合測試](test_backend.py)。
 
-[下載原始碼 ZIP](https://github.com/Chen3033-3033/Linkbase/archive/refs/heads/main.zip) · [測試及後端套件](https://github.com/Chen3033-3033/Linkbase/actions/workflows/backend.yml) · [跨國功能研究與第二套資料](https://github.com/Chen3033-3033/Linkbase/tree/main/research) · [唯讀展示](https://chen3033-3033.github.io/Linkbase/)
+[下載原始碼 ZIP](https://github.com/Chen3033-3033/Linkbase/archive/refs/heads/main.zip) · [測試及完整套件](https://github.com/Chen3033-3033/Linkbase/actions/workflows/backend.yml) · [跨國功能研究與第二套資料](https://github.com/Chen3033-3033/Linkbase/tree/main/research) · [唯讀展示](https://chen3033-3033.github.io/Linkbase/)
+
+## 開啟前端
+
+Windows 先安裝 Python 3.12，解壓後雙擊「開啟資料庫.cmd」。首次啟動會在同一目錄建立資料庫並載入 25 張空表，已有資料庫會保留。其他平台可依下節建立資料庫，再執行 `python -X utf8 server.py --db new.sqlite3`。服務僅監聽本機，使用期間保留終端視窗。Excel 另需 openpyxl。
+
+| 位置 | 操作 |
+| --- | --- |
+| 資料工作台 | 以中英文表名、欄位名稱查找，查看主鍵和筆數。空白庫可安裝內建模型。 |
+| 匯入資料 | 預覽 CSV、TSV 或 Excel，再按「推斷主鍵與外鍵」，核對後才提交。 |
+| 查詢與更新 | 切換中文查詢、全文搜尋、增量更新及版本快照。三字以上搜尋需先建索引。 |
+| 版本快照 | 選擇歷史版本，比較目前資料表的增刪改，或在原資料庫旁另存完整還原檔。 |
+| SQL 查詢 | 在「我的資料庫」輸入 SELECT，按「索引建議」查看候選方案。 |
+| 關聯圖 | 查看關聯、跳到資料表或下載 Mermaid 圖檔。 |
+
+[GitHub Pages](https://chen3033-3033.github.io/Linkbase/) 提供唯讀模型範例庫及跨國研究庫，只含虛構或已公開的資料。要處理自己的檔案請啟動本機版。Pages 不會連到你的本機服務。
 
 ## 啟用 25 張內建表
 
@@ -178,7 +193,7 @@ $result.rows[0][0]  # 預期 3 筆訂單
 | `/api/import` | `files`、`tables`、`confirm: true` | 需先指定 `--db`，成功後傳回批次編號 |
 | `/api/merge` | `files`、`table`、`confirm: true`，可選 sheet、delimiter | 一個檔案，需指定正式庫。回傳 received、changed、snapshot |
 
-另有三個唯讀 POST 端點，均傳入 db。使用 `/api/ask` 加 question 取得 sql、params、columns、rows，`/api/search` 加 table 和 term 取得搜尋結果，`/api/er` 回傳 mermaid 文字。安裝模型、建立全文索引、還原及索引分析由本機 CLI 執行。
+另有三個唯讀 POST 端點，均傳入 db。使用 `/api/ask` 加 question 取得 sql、params、columns、rows，`/api/search` 加 table 和 term 取得搜尋結果，`/api/er` 回傳 mermaid 文字。本機版可用 GET /api/info 查詢資料庫和端點。POST /api/history、/api/changes、/api/advise 分別傳入 db、db 與 version 和 table、db 與 sql。管理端點限 db 為 main。POST /api/models、/api/snapshot、/api/index-text、/api/restore 均須傳入 db 及 confirm 為 true，建立索引另傳 table，還原另傳 version。還原檔名由伺服器產生。
 
 下面的 Python 範例只做試匯。正式匯入請參考[實際請求與重啟驗證](test_backend.py)。
 
@@ -221,7 +236,7 @@ with urlopen(req, timeout=10) as response:
 - `size` 為 1–200，預設 25。預設回傳精確 `total`。設 `include_total: false` 時多讀一筆判斷 `has_more`，為真時將 page 加一。每次請求有獨立快照。
 - POST `/api/schema` 傳 `{"db":"demo","counts":false}` 可略過逐表計數，這時 count 為 null。欄位的 required 表示必填。匯入表的 source 含批次、UTC 時間、相對檔名、工作表與當時筆數（batch、imported_at、file、sheet、rows），其他表與檢視表為 null。
 
-[12 個美國資料庫的 API 比較與 10 萬筆測試](research/README.md#美國-12-個公開資料庫的後端設計比較)
+[22 個美國資料庫的 API 比較與查詢測試](https://github.com/Chen3033-3033/Linkbase/tree/main/research)
 
 ## 重跑測試
 
@@ -230,4 +245,4 @@ python -m pip install openpyxl==3.1.5
 python -X utf8 -m unittest discover -v
 ```
 
-[GitHub Actions](.github/workflows/backend.yml) 設定在 Windows 和 Linux 測試。兩邊通過後，main 分支才會打包指定的後端原始碼、測試與虛構範例。地端 SQLite、原始檔、備份和網頁均不在交付清單內。
+[GitHub Actions](.github/workflows/backend.yml) 設定在 Windows 和 Linux 測試。兩邊通過後，main 分支會將本機前端、後端、測試和虛構範例打包成 Linkbase。地端 SQLite、原始檔和備份均不在交付清單內。完整原始碼另含 test_ui.cjs，可用 Node.js、Playwright 與 Chrome 執行 node --test test_ui.cjs。研究庫專用測試只在本機存在該檔時執行。

@@ -6,11 +6,13 @@ import re
 import sqlite3
 import sys
 import webbrowser
+from datetime import datetime
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from time import monotonic
 
+from database import backup, history_dir, install_models, snapshot, version_changes
 from database import (EXAMPLE, ROOT, SCHEMA, catalog, check_fields, foreign_links, import_batch,
                       integrity_issue, names, quote, table_groups)
 from ingest import handle
@@ -18,7 +20,7 @@ import explore
 
 
 FILES = {"main": ROOT / "資料庫.sqlite3", "study": ROOT / "研究" / "跨國案例.sqlite3"}
-WEB = {"index.html", "app.js", "style.css", "import.js", "import.css", "graph.js", "graph.css"}
+WEB = {"index.html", "app.js", "style.css", "import.js", "import.css", "graph.js", "graph.css", "desk.css", "desk.js"}
 MIME = {"html": "text/html", "js": "text/javascript", "css": "text/css"}
 MIB = 1024 * 1024
 MAX_ROWS = 500
@@ -221,9 +223,60 @@ READERS = {"schema": schema, "table": table, "query": query, "health": health,
 UPLOADS = {"preview", "validate", "import", "infer", "merge"}
 
 
+MANAGE = {"history", "snapshot", "restore", "changes", "index-text", "models"}
+
+
+def manage(action, payload):
+    if "main" not in FILES or payload.get("db") != "main":
+        raise ValueError("請切換到我的資料庫")
+    target = FILES["main"]
+    required = ["db"]
+    if action in ("changes", "restore"):
+        required.append("version")
+    if action in ("changes", "index-text"):
+        required.append("table")
+    if action not in ("history", "changes"):
+        required.append("confirm")
+    check_fields(payload, required)
+    if "confirm" in required and payload["confirm"] is not True:
+        raise ValueError("請先確認操作")
+    if action == "snapshot":
+        return {"version": snapshot(target).name}
+    if action in ("history", "changes", "restore"):
+        folder = history_dir(target)
+        versions = {p.name: p for p in folder.glob("*.sqlite3") if p.is_file()
+                    and re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9]{6}\.sqlite3", p.name)}
+        if action == "history":
+            return {"versions": sorted(versions, reverse=True)}
+        if not isinstance(payload["version"], str) or payload["version"] not in versions:
+            raise ValueError("找不到指定版本")
+        version = versions[payload["version"]]
+        if action == "restore":
+            output = target.with_name(target.stem + datetime.now().strftime("-restored-%Y%m%d-%H%M%S-%f.sqlite3"))
+            with closing(sqlite3.connect(version.as_uri() + "?mode=ro", uri=True)) as old:
+                backup(old, output, announce=False)
+            return {"file": output.name}
+        quote(payload["table"])
+        with closing(sqlite3.connect(target.as_uri() + "?mode=ro", uri=True)) as db:
+            return version_changes(db, version, payload["table"])
+    with closing(sqlite3.connect(target.as_uri() + "?mode=rw", uri=True)) as db:
+        if action == "models":
+            return {"installed": install_models(db)}
+        explore.index_text(db, payload["table"])
+        return {"indexed": payload["table"]}
+
+
 def dispatch(action, payload):
     if not isinstance(payload, dict):
         raise ValueError("請傳入 JSON 物件。")
+    if action in MANAGE:
+        return manage(action, payload)
+    if action == "advise":
+        check_fields(payload, ("db", "sql"))
+        if payload["db"] != "main" or "main" not in FILES:
+            raise ValueError("只分析我的資料庫")
+        with closing(sqlite3.connect(FILES["main"].as_uri() + "?mode=ro", uri=True)) as db:
+            return explore.advise(db, payload["sql"], deadline=monotonic() + 30)
     if action in UPLOADS:
         return handle(action, payload, FILES.get("main"))
     selection = payload.get("db")
@@ -277,11 +330,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local_host():
             return self.error(403, "只接受本機連線。")
         path = self.path.partition("?")[0]
-        if self.api_only:
-            if path != "/":
+        if self.api_only or path == "/api/info":
+            if path not in ("/", "/api/info"):
                 return self.error(404, "找不到此端點。")
-            actions = [*READERS, *sorted(UPLOADS if "main" in FILES else UPLOADS - {"import", "merge"})]
-            return self.send_body(200, encode({"databases": [*FILES, "demo"],
+            actions = [*READERS, *sorted(UPLOADS | MANAGE | {"advise"} if "main" in FILES else UPLOADS - {"import", "merge"})]
+            available = [k for k, v in FILES.items() if v.is_file()]
+            return self.send_body(200, encode({"databases": [*available, "demo"],
                                                "post": ["/api/" + action for action in actions]}))
         name = "index.html" if path == "/" else path.removeprefix("/")
         if name not in WEB:
@@ -308,7 +362,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.error(400, "請求資料不完整。")
             if not self.local_host() or self.headers.get_all("Origin") != [f"http://{self.headers['Host']}"]:
                 return self.error(403, "請使用本機網址，並讓 Origin 與伺服器的網址及埠號一致。")
-            if action not in READERS and action not in UPLOADS:
+            if action not in READERS and action not in UPLOADS | MANAGE | {"advise"}:
                 return self.error(404, "找不到此功能。")
             if (len(self.headers.get_all("Content-Type", [])) != 1
                     or self.headers.get_content_type() != "application/json"):
@@ -325,6 +379,8 @@ class Handler(BaseHTTPRequestHandler):
         except sqlite3.Error as exc:
             code = getattr(exc, "sqlite_errorcode", None)
             if code == sqlite3.SQLITE_INTERRUPT:
+                if action == "advise":
+                    return self.error(408, "分析超過 30 秒，請改用命令列 advise。")
                 if action == "infer":
                     return self.error(408, "鍵值分析超過 30 秒，請使用命令列 infer。")
                 if action == "health":

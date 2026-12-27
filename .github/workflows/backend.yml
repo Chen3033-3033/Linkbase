@@ -39,13 +39,24 @@ jobs:
           persist-credentials: false
       - uses: actions/upload-artifact@v7
         with:
-          name: Linkbase-backend
+          name: Linkbase
           if-no-files-found: error
           include-hidden-files: true
           path: |
             .github/workflows/backend.yml
             .gitignore
             README.md
+            db.cmd
+            開啟資料庫.cmd
+            web/index.html
+            web/app.js
+            web/style.css
+            web/desk.js
+            web/desk.css
+            web/import.js
+            web/import.css
+            web/graph.js
+            web/graph.css
             database.py
             explore.py
             test_features.py
